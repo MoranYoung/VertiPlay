@@ -38,4 +38,7 @@ interface IPrivilegedService {
 
     // Экран включён/выключен: при выключении правила (размер экрана, маппер) снимаются
     void setInteractive(boolean on) = 21;
+
+    // true — пока маппер активен, геймпад захватывается эксклюзивно (EVIOCGRAB): система не получает те же нажатия
+    void setBlockSystemInput(boolean block) = 22;
 }

@@ -347,6 +347,9 @@ class UserService : IPrivilegedService.Stub(), MapperEngine.Host, InputReader.Si
             cb = null
             token = null
             death = null
+            // Клиента нет (приложение закрыто/убито): сервис держать незачем — иначе привилегированный
+            // процесс (и захват геймпада) остаются жить. Если клиент успел перерегистрироваться — не трогаем.
+            h.postDelayed({ if (cb == null) destroy() }, 1500)
         }
     }
 
@@ -494,6 +497,11 @@ class UserService : IPrivilegedService.Stub(), MapperEngine.Host, InputReader.Si
         reader.wake()
     }
 
+    override fun setBlockSystemInput(block: Boolean) {
+        reader.grabEnabled = block
+        reader.wake()
+    }
+
     override fun setSelectedDevice(path: String) {
         reader.setSelected(path)
     }
@@ -538,6 +546,7 @@ class UserService : IPrivilegedService.Stub(), MapperEngine.Host, InputReader.Si
         o.put("fgAgoMs", if (watcher.lastEventAt == 0L) -1L else SystemClock.uptimeMillis() - watcher.lastEventAt)
         o.put("device", reader.currentName).put("compat", reader.compat)
         o.put("readerWanted", reader.wanted).put("injectReady", touch.ready)
+        o.put("inputGrabbed", reader.grabbed)
         o.put("initError", initError ?: "")
         o.put("rule", active?.pkg ?: "")
         o.put("rotation", rotation).put("appliedCut", appliedCut).put("safe", safe)

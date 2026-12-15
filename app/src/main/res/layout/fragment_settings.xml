@@ -146,6 +146,18 @@
             android:text="@string/set_dnd" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/sw_block_input"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/set_block_input" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/set_block_input_hint" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_shift_top"
             android:layout_width="match_parent"
             android:layout_height="56dp"

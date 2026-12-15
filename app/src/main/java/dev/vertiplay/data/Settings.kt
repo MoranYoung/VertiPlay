@@ -38,6 +38,8 @@ class Settings private constructor(ctx: Context) {
     var theme: Int get() = i("theme", 0); set(v) = pi("theme", v) // 0 — тёмная, 1 — светлая, 2 — системная
     var bootStart: Boolean get() = b("boot_start", true); set(v) = pb("boot_start", v)
     var touchViz: Boolean get() = b("touch_viz", false); set(v) = pb("touch_viz", v)
+    /** Пока маппер активен, блокировать системную обработку кнопок геймпада (B = «Назад» и т.п.). */
+    var blockSystemInput: Boolean get() = b("block_system_input", true); set(v) = pb("block_system_input", v)
     var paused: Boolean get() = b("paused", false); set(v) = pb("paused", v)
     var safeMode: Boolean get() = b("safe_mode", false); set(v) = pb("safe_mode", v)
     var crashCount: Int get() = i("crash_count", 0); set(v) = prefs.edit().putInt("crash_count", v).commit().let { }

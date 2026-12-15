@@ -97,7 +97,13 @@ class VertiPlayService : Service(), ShizukuManager.Listener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
+        if (intent == null) {
+            // null-интент приходит только при перезапуске системой после убийства процесса.
+            // Пользователь закрыл приложение — сервис и уведомление возвращать не нужно.
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        when (intent.action) {
             ACTION_PAUSE -> Actions.togglePause(this)
             ACTION_RESET -> Actions.emergencyReset(this)
             ACTION_BOOT -> {
@@ -108,10 +114,22 @@ class VertiPlayService : Service(), ShizukuManager.Listener {
                 ShizukuManager.refresh()
                 ShizukuManager.bind()
             }
-            ACTION_STOP -> stopSelf()
+            ACTION_STOP -> {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
             else -> ShizukuManager.bind()
         }
-        return START_STICKY
+        // NOT_STICKY: после смахивания из «Недавних» или очистки памяти система не воскрешает сервис
+        return START_NOT_STICKY
+    }
+
+    /** Приложение смахнули из «Недавних»: останавливаем маппер, снимаем захват геймпада, убираем уведомление. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        Logger.i("service", "задача удалена из «Недавних» — маппер остановлен")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -123,6 +141,7 @@ class VertiPlayService : Service(), ShizukuManager.Listener {
         try { unregisterReceiver(screenReceiver) } catch (_: Throwable) { }
         try { getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener) } catch (_: Throwable) { }
         overlay.destroy()
+        try { getSystemService(NotificationManager::class.java).cancel(NOTIF_ID) } catch (_: Throwable) { }
         // Остановка сервиса = отпустить UserService; перед этим он вернёт размер экрана
         ShizukuManager.unbind()
         Logger.i("service", "VertiPlayService остановлен")

@@ -77,9 +77,10 @@ class DashboardFragment : Fragment(), ShizukuManager.Listener {
                 else -> R.string.open_shizuku
             }
         )
-        bb.tvServiceState.text = getString(
-            if (ShizukuManager.isConnected) R.string.svc_connected else R.string.svc_disconnected
-        ) + (if (ShizukuManager.shizukuUid >= 0) "  (" + getString(if (ShizukuManager.shizukuUid == 0) R.string.via_root else R.string.via_adb) + ")" else "")
+        val svc = getString(if (ShizukuManager.isConnected) R.string.svc_connected else R.string.svc_disconnected)
+        bb.tvServiceState.text = if (ShizukuManager.shizukuUid >= 0) {
+            getString(R.string.svc_state_via, svc, getString(if (ShizukuManager.shizukuUid == 0) R.string.via_root else R.string.via_adb))
+        } else svc
         bb.tvGamepad.text = gamepadText()
         bb.tvForeground.text = getString(R.string.foreground_fmt, ShizukuManager.fgPkg.ifEmpty { "—" })
         bb.tvSafeBanner.visibility = if (st.safeMode) View.VISIBLE else View.GONE
@@ -88,7 +89,6 @@ class DashboardFragment : Fragment(), ShizukuManager.Listener {
 
     /** Геймпад: активная сессия чтения -> найденный в /dev/input -> видимый только системе Android -> нет. */
     private fun gamepadText(): String {
-        val ctx = requireContext()
         if (ShizukuManager.gamepadConnected) {
             return getString(R.string.gamepad_on, ShizukuManager.gamepadName) +
                     (if (ShizukuManager.gamepadCompat) " [" + getString(R.string.compat_mode) + "]" else "")
@@ -98,13 +98,13 @@ class DashboardFragment : Fragment(), ShizukuManager.Listener {
             return if (pad.readable) getString(R.string.gamepad_found, pad.name)
             else getString(R.string.gamepad_found_noaccess, pad.name, pad.err.ifEmpty { "?" })
         }
-        val sys = systemPads(ctx)
+        val sys = systemPads()
         if (sys.isNotEmpty()) return getString(R.string.gamepad_system_only, sys.joinToString())
         return getString(R.string.gamepad_off)
     }
 
     /** Геймпады, которые видит сам Android (без привилегий) — для отличия «не подключён» от «нет доступа к /dev/input». */
-    private fun systemPads(ctx: android.content.Context): List<String> = try {
+    private fun systemPads(): List<String> = try {
         InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }.filter { d ->
             !d.isVirtual &&
                     ((d.sources and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||

@@ -38,6 +38,7 @@ object ProfileSync {
             val size = DisplayUtil.size(app)
             s.setSafeMode(st.safeMode)
             s.setMapperPaused(st.paused)
+            s.setBlockSystemInput(st.blockSystemInput)
             s.setScreenState(rot, size[0], size[1])
             s.setInteractive(isInteractive(app))
             s.setWatchRules(buildRules(app), st.debounceMs)

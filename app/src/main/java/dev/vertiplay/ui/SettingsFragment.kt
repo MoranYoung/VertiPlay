@@ -64,6 +64,9 @@ class SettingsFragment : Fragment() {
             st.floatStyle = it; overlay()?.refreshWindows()
         }
 
+        b.swBlockInput.isChecked = st.blockSystemInput
+        b.swBlockInput.setOnCheckedChangeListener { _, on -> st.blockSystemInput = on; ProfileSync.pushAll(ctx) }
+
         b.swShiftTop.isChecked = st.shiftTop
         b.swShiftTop.setOnCheckedChangeListener { _, on -> st.shiftTop = on; ProfileSync.pushAll(ctx) }
 

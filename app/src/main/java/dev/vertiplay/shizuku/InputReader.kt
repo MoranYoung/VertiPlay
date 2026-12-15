@@ -12,11 +12,19 @@ import dev.vertiplay.diag.LatencyStats
 import dev.vertiplay.mapper.MapperEngine
 import java.io.File
 import java.io.FileDescriptor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
- * Поток чтения evdev: блокирующий poll+read -> маппинг -> инжекция в ОДНОМ потоке.
- * Приоритет URGENT_DISPLAY. Один инжект (MOVE) на SYN_REPORT.
- * Если /dev/input недоступен — режим совместимости через «getevent -q».
+ * Поток чтения evdev: блокирующий poll+read -> маппинг -> передача касаний в ОДНОМ потоке.
+ * Приоритет URGENT_DISPLAY. Одно касание (MOVE) на SYN_REPORT.
+ *
+ * Пока маппер активен (пресет игры включён, не пауза), геймпад захватывается эксклюзивно (EVIOCGRAB):
+ * система и игра не получают те же нажатия параллельно (иначе «B» срабатывает как системное «Назад»).
+ * Захват снимается на паузе, при выходе из игры и при остановке сервиса.
+ *
+ * Если /dev/input недоступен — режим совместимости через «getevent -q» (захват там невозможен).
  */
 class InputReader(
     private val engine: MapperEngine,
@@ -38,13 +46,18 @@ class InputReader(
     @Volatile var monitor = false
     @Volatile var suppress = false
     @Volatile var selectedPath = ""
-    /** Имя геймпада из пресета (подсказка автовыбора; номер eventN при переподключении меняется). */
+    /** Имя геймпада из пресета (подсказка для автоподбора; номер eventN при переподключении меняется). */
     @Volatile var preferName = ""
+    /** Глобальная настройка: блокировать системную обработку кнопок, пока работает маппер. */
+    @Volatile var grabEnabled = true
     @Volatile var running = true
     @Volatile var packets = 0L
     @Volatile var dropped = 0L
     @Volatile var currentName = ""
     @Volatile var compat = false
+    /** Геймпад сейчас захвачен эксклюзивно (для диагностики). */
+    @Volatile var grabbed = false
+        private set
     /** Клиент подключён: периодически сообщаем о найденных геймпадах, даже когда игра не запущена. */
     @Volatile var presence = false
         private set
@@ -52,7 +65,8 @@ class InputReader(
     private var lastPads = ""
     private var lastErr = ""
 
-    private val lock = Object()
+    private val lock = ReentrantLock()
+    private val wakeCond = lock.newCondition()
     private var wakeR: FileDescriptor? = null
     private var wakeW: FileDescriptor? = null
     @Volatile private var compatProc: java.lang.Process? = null
@@ -62,8 +76,10 @@ class InputReader(
     private val buf = ByteArray(24 * 64)
     private val rawBuf = IntArray(4 * 128)
     private var rawN = 0
-    private val pfds = arrayOf(StructPollfd(), StructPollfd())
+    private val polls = arrayOf(StructPollfd(), StructPollfd())
     private var observer: FileObserver? = null
+    /** Сессия перезапущена только ради смены режима захвата: не показывать «отключён/подключён». */
+    private var regrab = false
 
     fun setWanted(w: Boolean) {
         wanted = w
@@ -97,7 +113,7 @@ class InputReader(
     }
 
     fun wake() {
-        synchronized(lock) { lock.notifyAll() }
+        lock.withLock { wakeCond.signalAll() }
         try { compatProc?.destroy() } catch (_: Throwable) { }
         try {
             val w = wakeW
@@ -112,6 +128,9 @@ class InputReader(
 
     private fun shouldRun() = running && (wanted || monitor)
 
+    /** Нужен ли эксклюзивный захват: маппер реально управляет игрой (не пауза, не тест-монитор). */
+    private fun wantGrab() = grabEnabled && wanted && !suppress && !engine.paused
+
     override fun run() {
         try { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY) } catch (_: Throwable) { }
         try {
@@ -121,7 +140,8 @@ class InputReader(
             sink.error("pipe: ${e.message}")
         }
         try {
-            observer = object : FileObserver(File("/dev/input"), FileObserver.CREATE or FileObserver.DELETE) {
+            val mask = FileObserver.CREATE or FileObserver.DELETE
+            observer = object : FileObserver(File("/dev/input"), mask) {
                 override fun onEvent(event: Int, path: String?) { wake() }
             }.also { it.startWatching() }
         } catch (_: Throwable) { }
@@ -129,6 +149,7 @@ class InputReader(
         while (running) {
             engine.sync()
             if (!shouldRun()) {
+                regrab = false
                 if (presence) {
                     try { publishPads(InputDevices.scan()) } catch (_: Throwable) { }
                     waitLock(2000)
@@ -141,6 +162,7 @@ class InputReader(
             if (presence) publishPads(all)
             val dev = InputDevices.pick(all, selectedPath, preferName)
             if (dev == null) {
+                regrab = false
                 waitLock(1000) // периодический rescan раз в секунду
                 continue
             }
@@ -150,16 +172,19 @@ class InputReader(
             } catch (e: Throwable) {
                 reportOnce("input: ${e.javaClass.simpleName}: ${e.message}")
             }
-            // Пауза между сессиями: защита от «горячего» цикла (устройство отключилось/нет доступа)
-            waitLock(if (ok) 400 else 3000)
+            // Пауза между сессиями: защита от «горячего» цикла (устройство отключилось/нет доступа).
+            // Перезапуск ради смены захвата — без паузы, чтобы не терять нажатия.
+            waitLock(if (regrab) 0 else if (ok) 400 else 3000)
         }
         observer?.stopWatching()
     }
 
     private fun waitLock(ms: Long) {
-        synchronized(lock) {
+        lock.withLock {
             if (running && (ms > 0 || !shouldRun())) {
-                try { lock.wait(ms) } catch (_: InterruptedException) { }
+                try {
+                    if (ms > 0) wakeCond.await(ms, TimeUnit.MILLISECONDS) else wakeCond.await()
+                } catch (_: InterruptedException) { }
             }
         }
     }
@@ -178,7 +203,7 @@ class InputReader(
         } catch (_: Throwable) { }
     }
 
-    /** true — сессия реально работала (после неё достаточно короткой паузы). */
+    /** Возвращает true, если сессия реально работала (после неё достаточно короткой паузы). */
     private fun session(dev: InputDevices.Dev): Boolean {
         var fd: FileDescriptor? = null
         var openErr = ""
@@ -197,30 +222,43 @@ class InputReader(
                 val why = Shell.run("id; ls -lZ ${dev.path} 2>&1", 2000).out.trim().replace('\n', ' ')
                 reportOnce("Нет прямого доступа к ${dev.path} ($openErr). $why. Пробую режим совместимости (getevent)")
             }
-            var ok = false
-            try { ok = compatSession(dev, ver) } finally { touch.releaseAll() }
-            return ok
+            return try { compatSession(dev, ver) } finally { touch.releaseAll() }
         }
         loadRanges(dev.path)
         lastErr = ""
         compat = false
         drainWake()
-        sink.gamepad(true, dev.name, false)
-        pfds[0].fd = fd; pfds[0].events = OsConstants.POLLIN.toShort()
-        pfds[1].fd = wakeR; pfds[1].events = OsConstants.POLLIN.toShort()
+        // Эксклюзивный захват: система не увидит те же нажатия (B -> «Назад» и т.п.)
+        val grabTarget = wantGrab()
+        grabbed = false
+        if (grabTarget) {
+            val err = Evdev.grab(fd)
+            if (err == null) {
+                grabbed = true
+            } else {
+                reportOnce("Не удалось захватить ${dev.path} ($err): система будет получать кнопки параллельно с маппером")
+            }
+        }
+        val quiet = regrab
+        regrab = false
+        if (!quiet) sink.gamepad(true, dev.name, false)
+        polls[0].fd = fd; polls[0].events = OsConstants.POLLIN.toShort()
+        polls[1].fd = wakeR; polls[1].events = OsConstants.POLLIN.toShort()
         try {
             while (shouldRun() && ver == selVersion) {
                 engine.sync()
-                pfds[0].revents = 0; pfds[1].revents = 0
-                val r = Os.poll(pfds, engine.pollTimeout())
+                // Пауза/выход из игры/смена настройки: переоткрываем устройство (закрытие fd снимает захват)
+                if (wantGrab() != grabTarget) { regrab = true; break }
+                polls[0].revents = 0; polls[1].revents = 0
+                val r = Os.poll(polls, engine.pollTimeout())
                 if (!shouldRun() || ver != selVersion) break
                 if (r < 0) break
                 if (r == 0) { // таймер: турбо/камера/макросы
                     if (!suppress) engine.process(SystemClock.uptimeMillis())
                     continue
                 }
-                if (pfds[1].revents.toInt() != 0) { drainWake(); continue }
-                val rv = pfds[0].revents.toInt()
+                if (polls[1].revents.toInt() != 0) { drainWake(); continue }
+                val rv = polls[0].revents.toInt()
                 if ((rv and (OsConstants.POLLERR or OsConstants.POLLHUP or OsConstants.POLLNVAL)) != 0) break
                 if ((rv and OsConstants.POLLIN) != 0) {
                     val n = Os.read(fd, buf, 0, buf.size)
@@ -229,12 +267,14 @@ class InputReader(
                     parse(n, t0)
                 }
             }
-        } catch (e: ErrnoException) {
-            // устройство отключено (ENODEV) — выходим к rescan
+        } catch (_: ErrnoException) {
+            // устройство отключено (ENODEV) — выходим к повторному поиску
+            regrab = false
         } finally {
-            try { Os.close(fd) } catch (_: Throwable) { }
+            try { Os.close(fd) } catch (_: Throwable) { } // закрытие снимает захват
+            grabbed = false
             touch.releaseAll()
-            sink.gamepad(false, dev.name, false)
+            if (!regrab) sink.gamepad(false, dev.name, false)
         }
         return true
     }
@@ -271,7 +311,7 @@ class InputReader(
                 return
             }
         }
-        if (monitor && type != EV_SYN && rawN + 4 <= rawBuf.size) {
+        if (monitor && rawN + 4 <= rawBuf.size) {
             rawBuf[rawN++] = type; rawBuf[rawN++] = code; rawBuf[rawN++] = value
             rawBuf[rawN++] = if (type == EV_ABS) engine.normMilli(code) else 0
         }
@@ -304,13 +344,13 @@ class InputReader(
         else -> -1
     }
 
-    /** Режим совместимости: поток «getevent -q <path>», строки вида «0001 0130 00000001». */
+    /** Режим совместимости: поток вывода getevent -q для устройства, строки вида «0001 0130 00000001». */
     private fun compatSession(dev: InputDevices.Dev, ver: Int): Boolean {
         val proc = ProcessBuilder("getevent", "-q", dev.path).redirectErrorStream(true).start()
         compatProc = proc
         var reported = false
         try {
-            try { Thread.sleep(300) } catch (_: InterruptedException) { }
+            try { sleep(300) } catch (_: InterruptedException) { }
             if (!proc.isAlive) {
                 // getevent сразу завершился — обычно «could not open» / Permission denied
                 val msg = try { proc.inputStream.bufferedReader().readText().trim() } catch (_: Throwable) { "" }

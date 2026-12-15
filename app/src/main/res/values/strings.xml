@@ -308,6 +308,9 @@
     <string name="apps_added">Starter preset created</string>
     <string name="set_float_style">Style and position</string>
     <string name="set_float_tab_hint">Side tab sticks to the screen edge; drag it up or down to move it. Tap opens the quick panel.</string>
+    <string name="set_block_input">Block system handling of the gamepad</string>
+    <string name="set_block_input_hint">While a preset with the mapper is active, the gamepad is grabbed exclusively: buttons go only to VertiPlay, so B no longer triggers the system "Back" and the "exit game" dialog. On pause, when leaving the game or stopping the service the gamepad is released.</string>
+    <string name="svc_state_via">%1$s  (%2$s)</string>
     <string name="set_shift_top">Pin the picture to the top</string>
     <string name="set_shift_top_hint">When the screen is cropped from the bottom, the picture is moved to the top edge and real touches are remapped, so there is no dead zone at the top. If the touch remap is not available, VertiPlay falls back to the centered picture.</string>
     <string name="shift_fallback">Could not remap real touches — the picture stays centered</string>

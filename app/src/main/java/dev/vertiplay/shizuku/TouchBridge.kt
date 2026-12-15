@@ -95,34 +95,7 @@ class TouchBridge(private val touch: TouchInjector) {
         return m
     }
 
-    /** EVIOCGRAB через скрытый libcore.io.Os.ioctlInt (в Android разные сигнатуры). null — успех. */
-    private fun grab(fd: FileDescriptor): String? {
-        return try {
-            val os = Class.forName("libcore.io.Libcore").getField("os").get(null)
-            val iface = Class.forName("libcore.io.Os")
-            var last = "ioctlInt не найден"
-            for (m in iface.methods) {
-                if (m.name != "ioctlInt") continue
-                try {
-                    when (m.parameterTypes.size) {
-                        2 -> m.invoke(os, fd, EVIOCGRAB)
-                        3 -> {
-                            val ref = m.parameterTypes[2].getConstructor(Int::class.javaPrimitiveType).newInstance(1)
-                            m.invoke(os, fd, EVIOCGRAB, ref)
-                        }
-                        else -> continue
-                    }
-                    return null
-                } catch (e: Throwable) {
-                    val c = (e as? java.lang.reflect.InvocationTargetException)?.targetException ?: e
-                    last = "${c.javaClass.simpleName}: ${c.message}"
-                }
-            }
-            last
-        } catch (e: Throwable) {
-            "${e.javaClass.simpleName}: ${e.message}"
-        }
-    }
+    private fun grab(fd: FileDescriptor): String? = Evdev.grab(fd)
 
     private fun loop(fd: FileDescriptor, ax: Axis, ay: Axis, physW: Int, physH: Int) {
         val is64 = android.os.Process.is64Bit()
@@ -217,6 +190,5 @@ class TouchBridge(private val touch: TouchInjector) {
         private const val ABS_MT_TRACKING_ID = 0x39
         private const val ABS_MT_X = 0x35
         private const val ABS_MT_Y = 0x36
-        private const val EVIOCGRAB = 0x40044590
     }
 }
