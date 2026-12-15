@@ -51,28 +51,6 @@ app/src/main/java/dev/vertiplay/
   diag/      Logger, LatencyStats, Report, SelfTest
 ```
 
-## Частые ошибки и решения
-
-| Симптом | Решение |
-|---|---|
-| `SDK location not found` | Откройте проект через **File → Open** (Studio создаст `local.properties`) или задайте `sdk.dir` в `local.properties` вручную. |
-| `Unsupported class file major version` / неверный JDK | Gradle JDK = **Embedded JDK (jbr 17+)**: Settings → Build Tools → Gradle. |
-| «Android Studio слишком старая для AGP 9.5» | Обновите Android Studio до версии, поддерживающей AGP 9.5. **Не** понижайте AGP вручную без понижения Gradle. |
-| `Plugin ... was not found` / сборка в офлайн-режиме | Отключите **Offline mode** (Settings → Gradle) и выполните синк с интернетом: нужно скачать Gradle 9.6.0 и зависимости. |
-| `Minimum supported Gradle version is 9.6.0` | Проверьте `gradle/wrapper/gradle-wrapper.properties` (`gradle-9.6.0-bin.zip`) и Gradle JDK. |
-| Экран «застрял» в уменьшенном размере | Кнопка «Аварийный сброс» в приложении/уведомлении/плитке или `adb shell wm size reset && adb shell wm density reset`. |
-| Геймпад не виден | Диагностика → «Выбрать устройство ввода»; смотрите «доступ к /dev/input» в самопроверке. Если нет доступа — включится режим совместимости (`getevent`), он медленнее. |
-| Shizuku «не запущен» после перезагрузки | На Android 11 без root Shizuku требует беспроводной отладки (Wi-Fi, но не интернет). Запустите Shizuku заново. |
-
-## Известные ограничения
-
-* Без NDK нет `EVIOCGRAB`: игра может одновременно видеть сам геймпад как обычный контроллер.
-* Диапазоны осей читаются из `getevent -lp` (в `/proc/bus/input/devices` их нет); при неудаче используются значения по умолчанию.
-* Определение foreground идёт через Binder-прокси слушателя стека задач и запрос фокусной задачи; на нестандартных прошивках включается запасной `dumpsys`.
-* Макросы задаются текстом (`T x y мс; W мс; S x1 y1 x2 y2 мс`); запись макроса прямо в игре не реализована.
-* Гистограмма задержки показана как график p50/p95/p99 во времени.
-* Задержка Bluetooth находится вне контроля приложения.
-* Код не компилировался в среде автора (нет Android SDK) — при первом синке возможны мелкие правки.
 
 ## Лицензии
 
