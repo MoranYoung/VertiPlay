@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="vp_primary">#FF4FC3F7</color>
+    <color name="vp_on_primary">#FF00232F</color>
+    <color name="vp_secondary">#FFFFB74D</color>
+    <color name="vp_bg">#FF0F1419</color>
+    <color name="vp_surface">#FF1A2129</color>
+    <color name="vp_ok">#FF66BB6A</color>
+    <color name="vp_bad">#FFEF5350</color>
+    <color name="vp_warn">#FFFFCA28</color>
+    <color name="vp_icon_bg">#FF0F1419</color>
+</resources>

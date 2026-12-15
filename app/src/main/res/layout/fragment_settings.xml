@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/VpTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/set_float" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/sw_float"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/set_float_enable" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/set_float_style" />
+
+        <Spinner
+            android:id="@+id/spin_float_style"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/set_float_tab_hint" />
+
+        <TextView
+            android:id="@+id/tv_float_size"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <SeekBar
+            android:id="@+id/sb_float_size"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:max="48" />
+
+        <TextView
+            android:id="@+id/tv_float_alpha"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <SeekBar
+            android:id="@+id/sb_float_alpha"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:max="90" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/set_float_hint" />
+
+        <TextView
+            style="@style/VpTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/set_vis" />
+
+        <Spinner
+            android:id="@+id/spin_vis"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+
+        <TextView
+            android:id="@+id/tv_vis_alpha"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <SeekBar
+            android:id="@+id/sb_vis_alpha"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:max="100" />
+
+        <TextView
+            style="@style/VpTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/set_behavior" />
+
+        <TextView
+            android:id="@+id/tv_debounce"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <SeekBar
+            android:id="@+id/sb_debounce"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:max="40" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/set_debounce_hint" />
+
+        <TextView
+            android:id="@+id/tv_throttle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <SeekBar
+            android:id="@+id/sb_throttle"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:max="45" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/set_throttle_hint" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/sw_haptics"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/set_haptics" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/sw_sound"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/set_sound" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/sw_dnd"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/set_dnd" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/sw_shift_top"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/set_shift_top" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/set_shift_top_hint" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/sw_awake"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/set_awake" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/sw_boot"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/set_boot" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/set_boot_hint" />
+
+        <TextView
+            style="@style/VpTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/set_theme" />
+
+        <Spinner
+            android:id="@+id/spin_theme"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+
+        <TextView
+            style="@style/VpTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/set_backup" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_export"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_weight="1"
+                android:text="@string/export_zip" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_import"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="@string/import_zip" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/grab_note" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_about"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/about" />
+    </LinearLayout>
+</ScrollView>

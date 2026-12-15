@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="reset_screen"
+        android:enabled="true"
+        android:icon="@drawable/ic_notification"
+        android:shortcutShortLabel="@string/sc_reset"
+        android:shortcutLongLabel="@string/sc_reset_long">
+        <intent
+            android:action="dev.vertiplay.action.RESET"
+            android:targetClass="dev.vertiplay.ui.ShortcutActivity"
+            android:targetPackage="dev.vertiplay" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="pause_mapper"
+        android:enabled="true"
+        android:icon="@drawable/ic_notification"
+        android:shortcutShortLabel="@string/sc_pause"
+        android:shortcutLongLabel="@string/sc_pause_long">
+        <intent
+            android:action="dev.vertiplay.action.PAUSE"
+            android:targetClass="dev.vertiplay.ui.ShortcutActivity"
+            android:targetPackage="dev.vertiplay" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="last_game"
+        android:enabled="true"
+        android:icon="@drawable/ic_notification"
+        android:shortcutShortLabel="@string/sc_last"
+        android:shortcutLongLabel="@string/sc_last_long">
+        <intent
+            android:action="dev.vertiplay.action.LAST_GAME"
+            android:targetClass="dev.vertiplay.ui.ShortcutActivity"
+            android:targetPackage="dev.vertiplay" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gamepad detection -->
+    <string name="gamepad_found">Gamepad found: %1$s (waiting for a game with the mapper)</string>
+    <string name="gamepad_found_noaccess">Gamepad found: %1$s, but /dev/input is not readable (%2$s). Check Diagnostics.</string>
+    <string name="gamepad_system_only">Android sees a gamepad (%1$s), but the privileged service does not. Check Shizuku and Diagnostics.</string>
+
+    <!-- Quick panel: workaround for the dead top zone -->
+    <string name="open_shade">Notification shade</string>
+    <string name="open_qs">Quick settings</string>
+
+    <!-- Launching games from the app -->
+    <string name="launch_game">Launch game</string>
+    <string name="launch_game_active">▶ Launch game with the active preset</string>
+    <string name="launch_with_preset">Launch game with this preset</string>
+    <string name="launch_failed">Could not launch this app</string>
+    <string name="launch_no_service">VertiPlay service is not connected — the game will start without mapping/resizing</string>
+    <string name="launch_need_preset">Create a preset first</string>
+
+    <!-- Preset list -->
+    <string name="preset_sub2">%1$s · %2$s · %3$s</string>
+    <string name="sub_screen_on">screen: cut %1$d px</string>
+    <string name="sub_screen_off">screen: unchanged</string>
+    <string name="sub_mapper_on">mapper: %1$d / %2$d bindings</string>
+    <string name="sub_mapper_off">mapper: off</string>
+
+    <!-- Preset editor sections -->
+    <string name="pe_screen_enable">Change screen resolution</string>
+    <string name="pe_screen_off_hint">Off: the game runs at the normal screen size. Turn on to cut the bottom of the screen for a gamepad clip.</string>
+    <string name="pe_mapper_enable">On-screen button mapper</string>
+    <string name="pe_mapper_off_hint">Off: gamepad buttons are not mapped to touches and no on-screen buttons are drawn. Turn on to edit the layout.</string>
+
+    <!-- Cut preview -->
+    <string name="preview_cut_btn">Preview cut (with the gamepad on)</string>
+    <string name="preview_cut_hint">Shows a slider on top that fills the bottom of the screen with black, so you can match the top edge of the gamepad. The resolution is not changed.</string>
+    <string name="preview_title">Cut preview</string>
+    <string name="preview_hint">Move the slider (or drag in the lower half) until the black area ends at the top edge of the gamepad.</string>
+    <string name="preview_controller">Gamepad</string>
+    <string name="preview_cancel">Cancel</string>
+    <string name="preview_apply">Use this value</string>
+    <string name="preview_value">Cut: %1$d px · %2$.1f%% · %3$.1f mm\nGame area height: %4$d px</string>
+    <string name="preview_applied">Cut set: %1$d px</string>
+    <string name="preview_failed">Could not show the preview (overlay permission?)</string>
+</resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Обнаружение геймпада -->
+    <string name="gamepad_found">Геймпад найден: %1$s (ждёт игру с маппером)</string>
+    <string name="gamepad_found_noaccess">Геймпад найден: %1$s, но нет доступа к /dev/input (%2$s). См. «Диагностику».</string>
+    <string name="gamepad_system_only">Android видит геймпад (%1$s), а привилегированный сервис — нет. Проверьте Shizuku и «Диагностику».</string>
+
+    <!-- Быстрая панель: обход «мёртвой» верхней зоны -->
+    <string name="open_shade">Шторка уведомлений</string>
+    <string name="open_qs">Быстрые настройки</string>
+
+    <!-- Запуск игр из приложения -->
+    <string name="launch_game">Запустить игру</string>
+    <string name="launch_game_active">▶ Запустить игру с активным пресетом</string>
+    <string name="launch_with_preset">Запустить игру с этим пресетом</string>
+    <string name="launch_failed">Не удалось запустить приложение</string>
+    <string name="launch_no_service">Сервис VertiPlay не подключён — игра запустится без маппинга и смены экрана</string>
+    <string name="launch_need_preset">Сначала создайте пресет</string>
+
+    <!-- Список пресетов -->
+    <string name="preset_sub2">%1$s · %2$s · %3$s</string>
+    <string name="sub_screen_on">экран: обрезка %1$d px</string>
+    <string name="sub_screen_off">экран: без изменений</string>
+    <string name="sub_mapper_on">маппер: привязок %1$d / %2$d</string>
+    <string name="sub_mapper_off">маппер: выкл</string>
+
+    <!-- Секции редактора пресета -->
+    <string name="pe_screen_enable">Изменять разрешение экрана</string>
+    <string name="pe_screen_off_hint">Выключено: игра работает с обычным размером экрана. Включите, чтобы обрезать нижнюю часть экрана под крепление геймпада.</string>
+    <string name="pe_mapper_enable">Маппер экранных кнопок</string>
+    <string name="pe_mapper_off_hint">Выключено: кнопки геймпада не превращаются в касания, экранные кнопки не рисуются. Включите, чтобы настроить раскладку.</string>
+
+    <!-- Предпросмотр обрезки -->
+    <string name="preview_cut_btn">Превью обрезки (с надетым геймпадом)</string>
+    <string name="preview_cut_hint">Сверху появится ползунок, который заливает чёрным нижнюю часть экрана — подгоните край к верху геймпада. Разрешение при этом не меняется.</string>
+    <string name="preview_title">Превью обрезки</string>
+    <string name="preview_hint">Двигайте ползунок (или тяните пальцем в нижней половине), пока чёрная область не дойдёт до верхнего края геймпада.</string>
+    <string name="preview_controller">Геймпад</string>
+    <string name="preview_cancel">Отмена</string>
+    <string name="preview_apply">Взять это значение</string>
+    <string name="preview_value">Обрезка: %1$d px · %2$.1f%% · %3$.1f мм\nВысота игровой области: %4$d px</string>
+    <string name="preview_applied">Обрезка задана: %1$d px</string>
+    <string name="preview_failed">Не удалось показать превью (разрешение «поверх других окон»?)</string>
+</resources>

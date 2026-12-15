@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VertiPlay</string>
+    <string name="tagline">Vertical gaming with a Bluetooth gamepad: shrink the screen from the bottom and map buttons to touches. No internet, no telemetry.</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="close">Close</string>
+    <string name="done">Done</string>
+    <string name="saved">Saved</string>
+    <string name="open">Open</string>
+    <string name="share">Share</string>
+    <string name="clear">Clear</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="duplicate">Duplicate</string>
+    <string name="rename">Rename</string>
+    <string name="activate">Make active</string>
+    <string name="connect">Connect</string>
+    <string name="keep">Keep</string>
+    <string name="revert">Revert</string>
+    <string name="error_generic">Operation failed</string>
+    <string name="need_service">Connect Shizuku first (Dashboard)</string>
+
+    <string name="nav_dashboard">Home</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_diag">Diagnostics</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Dashboard -->
+    <string name="safe_banner">Safe mode is ON: no screen changes and no touch injection (view only). Turn it off in Diagnostics.</string>
+    <string name="resize_banner">The screen size is currently changed by VertiPlay. If it is stuck, reset it.</string>
+    <string name="emergency_reset">Emergency screen reset</string>
+    <string name="reset_short">Reset screen</string>
+    <string name="reset_sent">Reset command sent</string>
+    <string name="adb_hint">From a computer: adb shell wm size reset &amp;&amp; adb shell wm density reset</string>
+    <string name="open_wizard">Setup wizard and self-test</string>
+    <string name="open_vertical_wizard">Vertical setup wizard</string>
+    <string name="resize_warning">Changing the screen size recreates the game activity. Apply the size BEFORE launching the game; the live slider is for fine tuning only.</string>
+    <string name="start_service">Start mapper</string>
+    <string name="stop_service">Stop mapper</string>
+    <string name="svc_connected">Privileged service: connected</string>
+    <string name="svc_disconnected">Privileged service: not connected</string>
+    <string name="via_adb">via ADB</string>
+    <string name="via_root">via root</string>
+    <string name="gamepad_on">Gamepad: %1$s</string>
+    <string name="gamepad_off">Gamepad: not connected</string>
+    <string name="compat_mode">compatibility mode</string>
+    <string name="foreground_fmt">Foreground app: %1$s</string>
+    <string name="gamepad_connected">Gamepad connected: %1$s</string>
+    <string name="gamepad_disconnected">Gamepad disconnected: %1$s</string>
+
+    <!-- Shizuku states -->
+    <string name="sh_not_installed">Shizuku is not installed</string>
+    <string name="sh_not_installed_hint">Install the Shizuku app from a store or an APK you already have (no internet is used by VertiPlay), then start it.</string>
+    <string name="sh_not_running">Shizuku is not running</string>
+    <string name="sh_not_running_hint">Open Shizuku and start it (wireless debugging on Android 11+, or via adb). Internet is NOT required; Wi-Fi is needed only for wireless debugging pairing.</string>
+    <string name="sh_prev11">Shizuku is too old (pre-v11)</string>
+    <string name="sh_prev11_hint">Update the Shizuku app to version 13 or newer.</string>
+    <string name="sh_old">Shizuku version is too old</string>
+    <string name="sh_old_hint">Update Shizuku and restart it.</string>
+    <string name="sh_need_perm">Shizuku permission is required</string>
+    <string name="sh_need_perm_hint">Tap the button and allow VertiPlay in the Shizuku dialog.</string>
+    <string name="sh_denied">Shizuku permission was denied</string>
+    <string name="sh_denied_hint">Open the Shizuku app, find VertiPlay in the authorized apps list and allow it.</string>
+    <string name="sh_ready">Shizuku is ready</string>
+    <string name="sh_ready_hint">Connecting the privileged service…</string>
+    <string name="sh_binding">Connecting…</string>
+    <string name="sh_binding_hint">Starting the privileged process.</string>
+    <string name="sh_connected">Shizuku: connected</string>
+    <string name="sh_connected_hint">Everything is ready. Enable games in the Apps tab.</string>
+    <string name="grant_shizuku">Grant Shizuku permission</string>
+    <string name="open_shizuku">Open Shizuku</string>
+
+    <!-- Apps -->
+    <string name="search_hint">Search</string>
+    <string name="filter_games">Games</string>
+    <string name="filter_mapped">In mapper</string>
+    <string name="presets_count">Presets: %1$d</string>
+    <string name="in_mapper">Use mapper for this app</string>
+    <string name="add_preset">Add preset</string>
+    <string name="import_preset">Import</string>
+    <string name="export_all">Export all</string>
+    <string name="export_one">Export preset</string>
+    <string name="choose_template">Choose a template</string>
+    <string name="preset_name">Preset name</string>
+    <string name="preset_vertical">Vertical</string>
+    <string name="preset_sub">Cut: %1$d px · %2$s · bindings: %3$d / %4$d</string>
+    <string name="delete_q">Delete this preset?</string>
+    <string name="tpl_taco">GameSir Taco / HID gamepad (universal)</string>
+    <string name="tpl_shooter">Shooter (portrait)</string>
+    <string name="tpl_moba">MOBA (portrait)</string>
+    <string name="tpl_racing">Racing</string>
+    <string name="tpl_runner">Runner / arcade</string>
+    <string name="tpl_empty">Empty</string>
+
+    <!-- Preset editor -->
+    <string name="preset_editor">Preset</string>
+    <string name="pe_orientation">Auto-select by screen orientation</string>
+    <string name="pe_screen">Screen: cut from the bottom</string>
+    <string name="cut_label">Cut: %1$s\nGame area height: %2$d px</string>
+    <string name="cut_fmt">Cut: %1$d px · %2$.1f mm · %3$.1f%%</string>
+    <string name="pe_cut_hint">wm size cuts the bottom edge of the NATURAL (portrait) orientation. Minimum is half of the height, step 1 px. Does not affect input latency.</string>
+    <string name="pe_land_cut">Cut in landscape too</string>
+    <string name="pe_land_hint">By default the size is restored in landscape. If enabled, the same override is kept: in landscape it cuts the right or left edge, depending on the rotation.</string>
+    <string name="pe_comp">Compensate density (experimental)</string>
+    <string name="pe_apply_test">Test apply (auto-revert in 10 s)</string>
+    <string name="keep_size_title">Keep this size?</string>
+    <string name="keep_size_q">Keep this size? Reverting in %1$d s</string>
+    <string name="pe_visual">Button visibility</string>
+    <string name="pe_alpha_inherit">Opacity: inherit global</string>
+    <string name="pe_auto">Automation (inherit = global setting)</string>
+    <string name="pe_jitter">Slight jitter ±1 px (for games that ignore perfectly static touches)</string>
+    <string name="pe_gamepad_profile">Gamepad profile / device</string>
+    <string name="pe_device_fmt">Device: %1$s</string>
+    <string name="pe_layout">On-screen layout</string>
+    <string name="portrait">Portrait</string>
+    <string name="landscape">Landscape</string>
+    <string name="pe_add_binding">Add binding</string>
+    <string name="pe_copy_layout">Copy from other</string>
+    <string name="pe_copy_q">Replace this layout with the other orientation layout?</string>
+    <string name="pe_edit_overlay">Edit on screen (over the game)</string>
+    <string name="pe_edit_hint">Open the game once so VertiPlay activates, then use this button or the floating menu. Drag buttons, use the corner marker to resize.</string>
+    <string name="pe_edit_need_game">Launch the game first (the floating button must be visible), then press this button again.</string>
+    <string name="pe_binding">Binding</string>
+    <string name="bd_label">Label</string>
+    <string name="bd_capture">Press button</string>
+    <string name="bd_source">Button / axis</string>
+    <string name="bd_axis_x">Axis X (and Y)</string>
+    <string name="bd_axis_y">Axis Y</string>
+    <string name="bd_up">Up</string>
+    <string name="bd_down">Down</string>
+    <string name="bd_left">Left</string>
+    <string name="bd_right">Right</string>
+    <string name="bd_dpad_points">D-pad points: up x,y, down x,y, left x,y, right x,y</string>
+    <string name="bd_turbo_hz">Turbo rate, Hz (1–30)</string>
+    <string name="bd_dead">Dead zone</string>
+    <string name="bd_accel">Accel.</string>
+    <string name="bd_inv_x">Invert X</string>
+    <string name="bd_inv_y">Invert Y</string>
+    <string name="bd_hold">Keep finger at center</string>
+    <string name="bd_threshold">Trigger threshold (0.05–0.95)</string>
+    <string name="bd_layer_target">Layer enabled while held</string>
+    <string name="bd_special">App action</string>
+    <string name="bd_macro_hint">Macro: T x y ms; W ms; S x1 y1 x2 y2 ms</string>
+    <string name="bd_loop">Loop (press again to stop)</string>
+    <string name="bd_layer">Active in layer</string>
+    <string name="bd_visibility">Visibility of this button</string>
+    <string name="bd_test">Test touch (real injection)</string>
+
+    <!-- Overlay panel -->
+    <string name="h_minus">−1 px</string>
+    <string name="h_plus">+1 px</string>
+    <string name="h_reset">Reset</string>
+    <string name="h_save">Save</string>
+    <string name="show_buttons">Show buttons</string>
+    <string name="show_zones">Zones 3 s</string>
+    <string name="pause">Pause mapper</string>
+    <string name="resume">Resume mapper</string>
+    <string name="edit_layout">Edit layout</string>
+    <string name="back_to_app">BACK TO VERTIPLAY</string>
+    <string name="editor_hint">Drag buttons · marker = size · 🎮 = assign button</string>
+    <string name="press_gamepad_button">Press a button or move a stick on the gamepad…</string>
+    <string name="capture_timeout">Nothing was pressed</string>
+    <string name="float_hidden_5">Floating button hidden for 5 minutes</string>
+
+    <!-- Notification / tiles / shortcuts -->
+    <string name="notif_channel">VertiPlay service</string>
+    <string name="notif_wait">Waiting for Shizuku…</string>
+    <string name="notif_paused">Mapper paused</string>
+    <string name="notif_active">Mapping is active</string>
+    <string name="notif_idle">Waiting for a configured game</string>
+    <string name="tile_mapper">VertiPlay mapper</string>
+    <string name="tile_reset">Reset screen</string>
+    <string name="sc_reset">Reset screen</string>
+    <string name="sc_reset_long">Emergency screen reset</string>
+    <string name="sc_pause">Pause mapper</string>
+    <string name="sc_pause_long">Pause or resume the mapper</string>
+    <string name="sc_last">Last game</string>
+    <string name="sc_last_long">Launch the last game</string>
+
+    <!-- Diagnostics -->
+    <string name="latency_note">Graph: software latency from read() to the end of injectInputEvent (p50 green, p95 yellow, p99 red). Target p95 below 3 ms. Bluetooth latency is outside the app control.</string>
+    <string name="pick_device">Choose input device</string>
+    <string name="auto_detect">Auto-detect</string>
+    <string name="live_monitor">Live input monitor</string>
+    <string name="touch_visualizer">Touch visualizer (shows injected touches)</string>
+    <string name="show_touches">Show touches</string>
+    <string name="pointer_location">Pointer location</string>
+    <string name="safe_mode">Safe mode</string>
+    <string name="safe_mode_hint">View only: no screen changes and no injection. Enabled automatically after 2 crashes in a row.</string>
+    <string name="logs">Log</string>
+    <string name="report">Problem report</string>
+    <string name="reset_stats">Clear graph</string>
+    <string name="hide_pkgs_q">Hide package names (replace with hashes)?</string>
+    <string name="report_saved">Saved locally:\n%1$s</string>
+    <string name="export_log">Export log</string>
+
+    <!-- Settings -->
+    <string name="set_float">Floating button</string>
+    <string name="set_float_enable">Show floating button</string>
+    <string name="float_size_fmt">Size: %1$d dp</string>
+    <string name="float_alpha_fmt">Idle opacity: %1$d</string>
+    <string name="set_float_hint">Tap — quick panel, double tap — pause, long press — hide for 5 minutes. Drag to move; it snaps to the edge away from system gestures.</string>
+    <string name="set_vis">On-screen buttons</string>
+    <string name="vis_alpha_fmt">Opacity: %1$d</string>
+    <string name="set_behavior">Behavior</string>
+    <string name="debounce_fmt">Screen restore delay: %1$d ms</string>
+    <string name="set_debounce_hint">Ignores brief foreign windows (shade, dialogs) so the screen does not flicker.</string>
+    <string name="throttle_fmt">Live slider throttle: %1$d ms</string>
+    <string name="set_throttle_hint">How often the screen size is applied while dragging the slider.</string>
+    <string name="set_haptics">Haptic feedback on buttons</string>
+    <string name="set_sound">Sound when switching preset</string>
+    <string name="set_dnd">Do not disturb during the game</string>
+    <string name="set_awake">Keep screen on during the game</string>
+    <string name="set_boot">Start after reboot</string>
+    <string name="set_boot_hint">After a reboot VertiPlay waits for Shizuku. On Android 11 without root Shizuku needs Wi-Fi for wireless debugging, but not internet.</string>
+    <string name="set_theme">Theme</string>
+    <string name="set_backup">Backup</string>
+    <string name="export_zip">Export ZIP</string>
+    <string name="import_zip">Import ZIP</string>
+    <string name="export_done">Exported</string>
+    <string name="import_done">Imported presets: %1$d</string>
+    <string name="grab_note">Note: without NDK the gamepad cannot be grabbed exclusively (EVIOCGRAB), so the game may also see the gamepad as a normal controller. For most mobile games this is not a problem.</string>
+    <string name="about">About</string>
+
+    <!-- Wizard / self-test -->
+    <string name="wizard_title">Setup and self-test</string>
+    <string name="wizard_shizuku_howto">1) Install and start Shizuku (wireless debugging or adb). 2) Grant VertiPlay access. 3) Allow overlays and notifications. 4) Run the self-test. VertiPlay never uses the internet.</string>
+    <string name="grant_overlay">Allow overlays</string>
+    <string name="grant_notif">Allow notifications</string>
+    <string name="grant_battery">Battery optimization settings</string>
+    <string name="grant_via_shizuku">Grant overlay and notifications via Shizuku</string>
+    <string name="selftest_title">Self-test</string>
+    <string name="run_selftest">Run self-test</string>
+    <string name="selftest_note">The screen test briefly cuts 2 percent of the height and restores it automatically. A test touch is sent to the screen center.</string>
+    <string name="st_pending">not checked yet</string>
+    <string name="st_shizuku">Shizuku is running</string>
+    <string name="st_shizuku_hint">Install and start Shizuku, then try again.</string>
+    <string name="st_permission">Shizuku permission granted</string>
+    <string name="st_permission_hint">Press Grant Shizuku permission above.</string>
+    <string name="st_service">UserService started (uid 2000)</string>
+    <string name="st_service_hint">Return to Home and wait for the connection; if it fails, restart Shizuku.</string>
+    <string name="st_input">Access to /dev/input</string>
+    <string name="st_input_hint">The shell process cannot read input devices on this firmware; compatibility mode (getevent) will be used.</string>
+    <string name="st_gamepad">Gamepad found</string>
+    <string name="st_gamepad_hint">Connect the gamepad over Bluetooth or choose the device manually in Diagnostics.</string>
+    <string name="st_inject">Touch injection</string>
+    <string name="st_inject_hint">injectInputEvent is unavailable; see the hidden API notes in Diagnostics. Safe mode also disables it.</string>
+    <string name="st_wm">wm size test with rollback</string>
+    <string name="st_wm_hint">wm size is unavailable or blocked. Check Diagnostics; the app can try wm overscan (experimental).</string>
+    <string name="st_overlay">Overlay permission</string>
+    <string name="st_overlay_hint">Press Allow overlays above.</string>
+    <string name="st_notif">Notifications</string>
+    <string name="st_notif_hint">Press Allow notifications above.</string>
+    <string name="st_battery">Battery optimization</string>
+    <string name="st_battery_hint">Recommended: exclude VertiPlay from battery optimization so the service is not killed.</string>
+
+    <!-- Multi-touch -->
+    <string name="mt_hint">Touch the targets with many fingers</string>
+    <string name="mt_now">Touches now: %1$d · max: %2$d</string>
+    <string name="mt_tap_reset">Tap this top area to reset the maximum</string>
+
+    <!-- Vertical wizard -->
+    <string name="vw_title">Vertical setup</string>
+    <string name="vw_hint">Drag the orange line to the top edge of your gamepad. Everything below it will be cut off.</string>
+    <string name="vw_controller">Controller (cut area)</string>
+    <string name="vw_game_area">Game area</string>
+    <string name="vw_result">Cut: %1$d px · %2$.1f%% · %3$.1f mm\nGame area height: %4$d px · screen diagonal ≈ %5$.1f″</string>
+    <string name="vw_mm_hint">Controller height, mm</string>
+    <string name="vw_from_mm">From mm</string>
+    <string name="vw_save">Save to preset</string>
+
+    <!-- About -->
+    <string name="version_fmt">Version %1$s (%2$d)</string>
+    <string name="about_privacy">No internet. No telemetry. No ads. Data stays on this device.</string>
+    <string name="about_perms_title">Permissions and why</string>
+    <string name="about_perms">SYSTEM_ALERT_WINDOW — floating button, button overlay, layout editor.\nFOREGROUND_SERVICE / FOREGROUND_SERVICE_SPECIAL_USE — keeps the mapper alive while you play.\nPOST_NOTIFICATIONS — the service notification with Pause / Reset screen.\nRECEIVE_BOOT_COMPLETED — reset a stuck screen size and optionally start after reboot.\nVIBRATE — optional haptic feedback.\nmoe.shizuku.manager.permission.API_V23 — talk to Shizuku for privileged actions (wm size, evdev read, touch injection).\nNOT used: any network permission, QUERY_ALL_PACKAGES, location, contacts.</string>
+    <string name="about_limits_title">Known limitations</string>
+    <string name="about_limits">• The game sees the physical gamepad too (no EVIOCGRAB without NDK).\n• Changing the screen size recreates the game activity.\n• Bluetooth latency is outside the app control.\n• Macros are written as text (T/W/S); recording in the game is not implemented.\n• Some firmware blocks reading /dev/input for shell: compatibility mode is slower.</string>
+    <string name="about_licenses_title">Open-source libraries</string>
+    <string name="about_licenses">Shizuku API (MIT), Shizuku provider (MIT), LSPosed HiddenApiBypass (Apache License 2.0), AndroidX (Apache License 2.0), Material Components for Android (Apache License 2.0). Licenses are those of the upstream projects.</string>
+    <!-- v4 additions -->
+    <string name="nav_gamepad">Gamepad</string>
+    <string name="auto_hint">The mapper starts automatically when you launch a game and stops as soon as the game is minimized.</string>
+    <string name="stop_short">Turn off</string>
+    <string name="gt_title">Gamepad test</string>
+    <string name="gt_hint">Check that the gamepad is connected and working before starting a game. Press buttons and move the sticks.</string>
+    <string name="gt_status_title">Connection</string>
+    <string name="gt_android_pads">Seen by Android: %1$s</string>
+    <string name="gt_android_none">Android sees no gamepad. Connect it over Bluetooth/USB first.</string>
+    <string name="gt_service_off">Shizuku service is not connected — only the Android-level test works (no mapper link).</string>
+    <string name="gt_live_title">Live input</string>
+    <string name="gt_pressed">Pressed: %1$s</string>
+    <string name="gt_pressed_none">Pressed: —</string>
+    <string name="gt_axes">Axes: %1$s</string>
+    <string name="gt_log_title">Last events</string>
+    <string name="gt_waiting">Waiting for input…</string>
+    <string name="gt_ok">✔ The gamepad works and sends events to VertiPlay</string>
+    <string name="gt_ok_android">✔ The gamepad works in Android (the Shizuku link is not active)</string>
+    <string name="gt_clear">Clear</string>
+    <string name="apps_my_title">My games</string>
+    <string name="apps_pick_title">Choose an app</string>
+    <string name="apps_add">Add game</string>
+    <string name="apps_back">Back to my games</string>
+    <string name="apps_empty">No games with presets yet. Tap “Add game” to pick one.</string>
+    <string name="apps_added">Starter preset created</string>
+    <string name="set_float_style">Style and position</string>
+    <string name="set_float_tab_hint">Side tab sticks to the screen edge; drag it up or down to move it. Tap opens the quick panel.</string>
+    <string name="set_shift_top">Pin the picture to the top</string>
+    <string name="set_shift_top_hint">When the screen is cropped from the bottom, the picture is moved to the top edge and real touches are remapped, so there is no dead zone at the top. If the touch remap is not available, VertiPlay falls back to the centered picture.</string>
+    <string name="shift_fallback">Could not remap real touches — the picture stays centered</string>
+    <string name="editor_listen_hint">Press a button or move a stick on the gamepad — it appears here. Drag it to the right place.</string>
+    <string name="editor_clean_title">Start with a clean screen?</string>
+    <string name="editor_clean_msg">Existing on-screen buttons can be removed. Then press buttons on the gamepad one by one and drag each one where you need it.</string>
+    <string name="editor_clean_yes">Clean screen</string>
+    <string name="editor_clean_keep">Keep buttons</string>
+    <string name="editor_added">Added: %1$s — drag it to the right place</string>
+    <string name="editor_listen_on">Listening to the gamepad</string>
+    <string name="editor_listen_off">Gamepad listening is off</string>
+    <string name="editor_no_pad">No connection to the mapper service. Check Shizuku on the Home tab.</string>
+</resources>

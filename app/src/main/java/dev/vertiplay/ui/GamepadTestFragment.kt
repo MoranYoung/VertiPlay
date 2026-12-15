@@ -1,0 +1,211 @@
+package dev.vertiplay.ui
+
+import android.os.Bundle
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.LayoutInflater
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import androidx.fragment.app.Fragment
+import dev.vertiplay.R
+import dev.vertiplay.databinding.FragmentGamepadTestBinding
+import dev.vertiplay.mapper.Codes
+import dev.vertiplay.shizuku.ShizukuManager
+import java.util.Locale
+
+/**
+ * Вкладка «Геймпад»: проверка до запуска игры, что геймпад соединён с приложением и работает.
+ * Два независимых канала:
+ *  1) «мост VertiPlay» — сырые события evdev из привилегированного сервиса (ровно то, что получит маппер);
+ *  2) уровень Android — обычные KeyEvent/MotionEvent (работает даже без Shizuku).
+ */
+class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
+    private var _b: FragmentGamepadTestBinding? = null
+    private val b get() = _b!!
+
+    private val rawPressed = LinkedHashSet<String>()
+    private val andPressed = LinkedHashSet<String>()
+    private val axes = LinkedHashMap<String, String>()
+    private val log = ArrayList<String>()
+    private var gotRaw = false
+    private var gotAndroid = false
+    private var monitorOn = false
+
+    override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View {
+        _b = FragmentGamepadTestBinding.inflate(i, c, false)
+        return b.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        b.gtBtnClear.setOnClickListener { clearAll() }
+        val root = b.gtRoot
+        root.setOnKeyListener { _, keyCode, ev ->
+            if (!isPadSource(ev.source) && !KeyEvent.isGamepadButton(keyCode)) return@setOnKeyListener false
+            val name = KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_")
+            when (ev.action) {
+                KeyEvent.ACTION_DOWN -> if (ev.repeatCount == 0) {
+                    andPressed.add(name); gotAndroid = true
+                    addLog("Android  $name ↓")
+                }
+                KeyEvent.ACTION_UP -> { andPressed.remove(name); addLog("Android  $name ↑") }
+            }
+            render()
+            true
+        }
+        root.setOnGenericMotionListener { _, ev ->
+            if (!isPadSource(ev.source) || ev.actionMasked != MotionEvent.ACTION_MOVE) return@setOnGenericMotionListener false
+            gotAndroid = true
+            for ((label, axis) in AXES) {
+                val v = ev.getAxisValue(axis)
+                if (Math.abs(v) > 0.05f) axes[label] = fmt(v) else axes.remove(label)
+            }
+            render()
+            true
+        }
+    }
+
+    private fun isPadSource(src: Int): Boolean =
+        (src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+            (src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+
+    override fun onStart() {
+        super.onStart()
+        ShizukuManager.addListener(this)
+        ShizukuManager.refresh()
+        startMonitor()
+        b.gtRoot.requestFocus()
+        render()
+    }
+
+    override fun onStop() {
+        ShizukuManager.removeListener(this)
+        if (monitorOn) {
+            monitorOn = false
+            ShizukuManager.async { it.setMonitor(false, false) }
+        }
+        super.onStop()
+    }
+
+    override fun onDestroyView() {
+        _b = null
+        super.onDestroyView()
+    }
+
+    private fun startMonitor() {
+        if (ShizukuManager.service == null) return
+        monitorOn = true
+        ShizukuManager.async { it.setMonitor(true, false) }
+    }
+
+    private fun clearAll() {
+        rawPressed.clear(); andPressed.clear(); axes.clear(); log.clear()
+        gotRaw = false; gotAndroid = false
+        render()
+    }
+
+    private fun addLog(s: String) {
+        log.add(0, s)
+        while (log.size > 30) log.removeAt(log.size - 1)
+    }
+
+    private fun fmt(v: Float) = String.format(Locale.US, "%+.2f", v)
+
+    // ---------------- события моста (сырые) ----------------
+
+    override fun onRaw(data: IntArray) {
+        if (_b == null) return
+        var i = 0
+        while (i + 3 < data.size) {
+            val type = data[i]; val code = data[i + 1]; val v = data[i + 2]; val norm = data[i + 3]
+            i += 4
+            when (type) {
+                1 -> {
+                    if (v == 2) continue
+                    val n = Codes.keyName(code)
+                    if (v != 0) rawPressed.add(n) else rawPressed.remove(n)
+                    gotRaw = true
+                    addLog("VertiPlay  $n ${if (v != 0) "↓" else "↑"}")
+                }
+                3 -> {
+                    val n = Codes.axisName(code)
+                    gotRaw = true
+                    if (code == Codes.ABS_HAT0X || code == Codes.ABS_HAT0Y) {
+                        if (v != 0) axes[n] = v.toString() else axes.remove(n)
+                    } else if (Math.abs(norm) > 60) {
+                        axes[n] = fmt(norm / 1000f)
+                    } else axes.remove(n)
+                }
+            }
+        }
+        render()
+    }
+
+    override fun onState(s: ShizukuManager.State) {
+        if (s == ShizukuManager.State.CONNECTED && !monitorOn && _b != null) startMonitor()
+        render()
+    }
+
+    override fun onPads() = render()
+    override fun onGamepad(connected: Boolean, name: String, compat: Boolean) = render()
+
+    // ---------------- отображение ----------------
+
+    private fun androidPads(): List<String> = try {
+        InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }.filter { d ->
+            !d.isVirtual && isPadSource(d.sources)
+        }.map { it.name }
+    } catch (_: Throwable) { emptyList() }
+
+    private fun render() {
+        val bb = _b ?: return
+        if (!isAdded) return
+
+        // статус моста VertiPlay
+        bb.gtTvVp.text = when {
+            ShizukuManager.service == null -> "○ " + getString(R.string.gt_service_off)
+            ShizukuManager.gamepadConnected -> "● " + getString(R.string.gamepad_on, ShizukuManager.gamepadName) +
+                (if (ShizukuManager.gamepadCompat) " [" + getString(R.string.compat_mode) + "]" else "")
+            else -> {
+                val pad = ShizukuManager.pads.firstOrNull { it.readable } ?: ShizukuManager.pads.firstOrNull()
+                when {
+                    pad == null -> "○ " + getString(R.string.gamepad_off)
+                    pad.readable -> "● " + getString(R.string.gamepad_found, pad.name)
+                    else -> "○ " + getString(R.string.gamepad_found_noaccess, pad.name, pad.err.ifEmpty { "?" })
+                }
+            }
+        }
+        val ap = androidPads()
+        bb.gtTvAndroid.text = if (ap.isEmpty()) "○ " + getString(R.string.gt_android_none)
+        else "● " + getString(R.string.gt_android_pads, ap.joinToString())
+
+        val verdict = when {
+            gotRaw -> R.string.gt_ok
+            gotAndroid -> R.string.gt_ok_android
+            else -> 0
+        }
+        if (verdict != 0) {
+            bb.gtTvVerdict.visibility = View.VISIBLE
+            bb.gtTvVerdict.setText(verdict)
+        } else bb.gtTvVerdict.visibility = View.GONE
+
+        val pressed = LinkedHashSet<String>().apply { addAll(rawPressed); addAll(andPressed) }
+        bb.gtTvPressed.text = if (pressed.isEmpty()) getString(R.string.gt_pressed_none)
+        else getString(R.string.gt_pressed, pressed.joinToString("  "))
+
+        bb.gtTvAxes.text = if (axes.isEmpty()) getString(R.string.gt_axes, "—")
+        else getString(R.string.gt_axes, axes.entries.joinToString("  ") { it.key + " " + it.value })
+
+        bb.gtTvLog.text = if (log.isEmpty()) getString(R.string.gt_waiting) else log.joinToString("\n")
+    }
+
+    companion object {
+        private val AXES = listOf(
+            "LX" to MotionEvent.AXIS_X, "LY" to MotionEvent.AXIS_Y,
+            "Z" to MotionEvent.AXIS_Z, "RZ" to MotionEvent.AXIS_RZ,
+            "RX" to MotionEvent.AXIS_RX, "RY" to MotionEvent.AXIS_RY,
+            "LT" to MotionEvent.AXIS_LTRIGGER, "RT" to MotionEvent.AXIS_RTRIGGER,
+            "HAT-X" to MotionEvent.AXIS_HAT_X, "HAT-Y" to MotionEvent.AXIS_HAT_Y
+        )
+    }
+}

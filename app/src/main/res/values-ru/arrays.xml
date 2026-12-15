@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="orientation_entries">
+        <item>Любая ориентация</item>
+        <item>Только портрет</item>
+        <item>Только ландшафт</item>
+    </string-array>
+    <string-array name="units_entries">
+        <item>px</item>
+        <item>%</item>
+        <item>мм</item>
+    </string-array>
+    <string-array name="vis_entries">
+        <item>Как в глобальных</item>
+        <item>Скрыто</item>
+        <item>Контур</item>
+        <item>Залитые с подписью</item>
+        <item>Только при нажатии (вспышка)</item>
+        <item>Только в режиме правки</item>
+    </string-array>
+    <string-array name="vis_global_entries">
+        <item>Скрыто</item>
+        <item>Контур</item>
+        <item>Залитые с подписью</item>
+        <item>Только при нажатии (вспышка)</item>
+        <item>Только в режиме правки</item>
+    </string-array>
+    <string-array name="tri_entries">
+        <item>Как в глобальных</item>
+        <item>Включено</item>
+        <item>Выключено</item>
+    </string-array>
+    <string-array name="curve_entries">
+        <item>Линейная</item>
+        <item>Экспоненциальная</item>
+        <item>Мягкая (корень)</item>
+    </string-array>
+    <string-array name="special_entries">
+        <item>Пауза / продолжение маппера</item>
+        <item>Скрыть / показать кнопки</item>
+        <item>Следующий пресет</item>
+        <item>Вернуть экран</item>
+        <item>Открыть VertiPlay</item>
+        <item>Скриншот системы</item>
+        <item>Показать зоны на 3 с</item>
+    </string-array>
+    <string-array name="layer_entries">
+        <item>Все слои</item>
+        <item>Слой 0 (базовый)</item>
+        <item>Слой 1</item>
+        <item>Слой 2</item>
+        <item>Слой 3</item>
+    </string-array>
+    <string-array name="layer_target_entries">
+        <item>Слой 0</item>
+        <item>Слой 1</item>
+        <item>Слой 2</item>
+        <item>Слой 3</item>
+    </string-array>
+    <string-array name="theme_entries">
+        <item>Тёмная (по умолчанию)</item>
+        <item>Светлая</item>
+        <item>Системная</item>
+    </string-array>
+    <string-array name="level_entries">
+        <item>Все</item>
+        <item>Info+</item>
+        <item>Предупреждения+</item>
+        <item>Ошибки</item>
+    </string-array>
+    <string-array name="type_entries">
+        <item>HOLD — касание, пока нажата</item>
+        <item>TAP — короткий тап</item>
+        <item>TOGGLE — нажал-держится, нажал снова-отпустил</item>
+        <item>TURBO — автоповтор</item>
+        <item>STICK — виртуальный джойстик</item>
+        <item>CAMERA — непрерывный свайп</item>
+        <item>DPAD — четыре направления</item>
+        <item>TRIGGER — аналоговый триггер</item>
+        <item>SWIPE — фиксированный жест</item>
+        <item>MACRO — последовательность</item>
+        <item>LAYER — модификатор слоя</item>
+        <item>SPECIAL — действие приложения</item>
+    </string-array>
+    <string-array name="type_hints">
+        <item>Касание в точке, пока кнопка удерживается.</item>
+        <item>Короткий тап заданной длительности при каждом нажатии.</item>
+        <item>Первое нажатие ставит палец, второе — поднимает.</item>
+        <item>Пока удерживается, тапы повторяются с выбранной частотой (1–30 Гц).</item>
+        <item>Левый стик двигает палец вокруг центра в пределах радиуса; палец «ложится» в центр при отклонении.</item>
+        <item>Правый стик непрерывно свайпит; у границы зоны палец незаметно поднимается и ставится в центр.</item>
+        <item>Хат или четыре кнопки, у каждого направления своя точка на экране.</item>
+        <item>Ось (триггер) с порогом срабатывания.</item>
+        <item>Фиксированный свайп из точки A в точку B за N мс.</item>
+        <item>Последовательность тапов, пауз и свайпов. Повторное нажатие — стоп.</item>
+        <item>При удержании переключает активный слой привязок.</item>
+        <item>Пауза, скрыть кнопки, следующий пресет, сброс экрана, открыть приложение, скриншот.</item>
+    </string-array>
+    <string-array name="float_style_entries">
+        <item>Плавающая кнопка</item>
+        <item>Боковая вкладка — слева</item>
+        <item>Боковая вкладка — справа</item>
+    </string-array>
+</resources>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.VertiPlay" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/vp_primary</item>
+        <item name="colorOnPrimary">@color/vp_on_primary</item>
+        <item name="colorSecondary">@color/vp_secondary</item>
+    </style>
+
+    <!-- Тема для окон оверлея (контекст сервиса): всегда тёмная -->
+    <style name="Theme.VertiPlay.Overlay" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/vp_primary</item>
+        <item name="colorOnPrimary">@color/vp_on_primary</item>
+        <item name="colorSurface">@color/vp_surface</item>
+    </style>
+
+    <style name="Theme.VertiPlay.Translucent" parent="Theme.VertiPlay">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <style name="VpTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:layout_marginTop">12dp</item>
+    </style>
+
+    <style name="VpHint" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:alpha">0.7</item>
+    </style>
+
+    <style name="VpBigButton" parent="Widget.Material3.Button">
+        <item name="android:minHeight">56dp</item>
+    </style>
+</resources>

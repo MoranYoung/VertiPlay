@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="orientation_entries">
+        <item>Any orientation</item>
+        <item>Portrait only</item>
+        <item>Landscape only</item>
+    </string-array>
+    <string-array name="units_entries">
+        <item>px</item>
+        <item>%</item>
+        <item>mm</item>
+    </string-array>
+    <string-array name="vis_entries">
+        <item>Inherit global</item>
+        <item>Hidden</item>
+        <item>Outline</item>
+        <item>Filled with label</item>
+        <item>Flash on press only</item>
+        <item>Edit mode only</item>
+    </string-array>
+    <string-array name="vis_global_entries">
+        <item>Hidden</item>
+        <item>Outline</item>
+        <item>Filled with label</item>
+        <item>Flash on press only</item>
+        <item>Edit mode only</item>
+    </string-array>
+    <string-array name="tri_entries">
+        <item>Inherit global</item>
+        <item>On</item>
+        <item>Off</item>
+    </string-array>
+    <string-array name="curve_entries">
+        <item>Linear</item>
+        <item>Exponential</item>
+        <item>Soft (root)</item>
+    </string-array>
+    <string-array name="special_entries">
+        <item>Pause / resume mapper</item>
+        <item>Hide / show buttons</item>
+        <item>Next preset</item>
+        <item>Reset screen</item>
+        <item>Open VertiPlay</item>
+        <item>System screenshot</item>
+        <item>Show zones for 3 s</item>
+    </string-array>
+    <string-array name="layer_entries">
+        <item>All layers</item>
+        <item>Layer 0 (base)</item>
+        <item>Layer 1</item>
+        <item>Layer 2</item>
+        <item>Layer 3</item>
+    </string-array>
+    <string-array name="layer_target_entries">
+        <item>Layer 0</item>
+        <item>Layer 1</item>
+        <item>Layer 2</item>
+        <item>Layer 3</item>
+    </string-array>
+    <string-array name="theme_entries">
+        <item>Dark (default)</item>
+        <item>Light</item>
+        <item>System</item>
+    </string-array>
+    <string-array name="level_entries">
+        <item>All</item>
+        <item>Info+</item>
+        <item>Warnings+</item>
+        <item>Errors</item>
+    </string-array>
+    <string-array name="type_entries">
+        <item>HOLD — touch while pressed</item>
+        <item>TAP — short tap</item>
+        <item>TOGGLE — press to hold, press again to release</item>
+        <item>TURBO — auto-repeat</item>
+        <item>STICK — virtual joystick</item>
+        <item>CAMERA — continuous swipe</item>
+        <item>DPAD — four directions</item>
+        <item>TRIGGER — analog trigger</item>
+        <item>SWIPE — fixed gesture</item>
+        <item>MACRO — sequence</item>
+        <item>LAYER — layer modifier</item>
+        <item>SPECIAL — app action</item>
+    </string-array>
+    <string-array name="type_hints">
+        <item>A touch at the point while the button is held.</item>
+        <item>A short tap of the given duration on each press.</item>
+        <item>First press puts the finger down, the second press lifts it.</item>
+        <item>While held, taps repeat at the chosen rate (1–30 Hz).</item>
+        <item>Left stick moves a finger around the center within the radius; the finger lands in the center on deflection.</item>
+        <item>Right stick swipes continuously; at the zone edge the finger is silently lifted and re-placed in the center.</item>
+        <item>Hat or four buttons, each with its own screen point.</item>
+        <item>Axis (trigger) with an activation threshold.</item>
+        <item>A fixed swipe from point A to point B over N ms.</item>
+        <item>Sequence of taps, pauses and swipes. Press again to stop.</item>
+        <item>While held, switches the active layer of bindings.</item>
+        <item>Pause, hide buttons, next preset, reset screen, open app, screenshot.</item>
+    </string-array>
+    <string-array name="float_style_entries">
+        <item>Floating button</item>
+        <item>Side tab — left edge</item>
+        <item>Side tab — right edge</item>
+    </string-array>
+</resources>
