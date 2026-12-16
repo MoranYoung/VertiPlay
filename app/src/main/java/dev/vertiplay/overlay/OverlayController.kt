@@ -61,9 +61,18 @@ class OverlayController(private val ctx: Context) {
             pkg = ""; preset = null; manualCut = -1
             return
         }
+        if (p == ctx.packageName) {
+            // VertiPlay сам в фокусе (опция «применять разрешение к самому VertiPlay»): экран уже уменьшен, оверлеев игры нет
+            hideAll()
+            pkg = ""; preset = null; manualCut = -1
+            return
+        }
         pkg = p
         manualCut = -1
-        st.lastGamePkg = p
+        if (st.lastGamePkg != p) {
+            st.lastGamePkg = p
+            if (st.applySelfResolution) ProfileSync.pushAll(ctx)
+        }
         reloadPreset()
         showAll()
     }

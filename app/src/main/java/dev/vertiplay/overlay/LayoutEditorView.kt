@@ -79,7 +79,11 @@ class LayoutEditorView(
         b.isAllCaps = false
         b.minWidth = 0
         b.minimumWidth = 0
-        b.setPadding((10 * dens).toInt(), 0, (10 * dens).toInt(), 0)
+        b.maxLines = 1
+        // одинаковые отступы у всех кнопок панели — текст стоит на одной линии
+        b.insetTop = 0
+        b.insetBottom = 0
+        b.setPadding((6 * dens).toInt(), 0, (6 * dens).toInt(), 0)
         b.setOnClickListener { onClick() }
         return b
     }
@@ -92,25 +96,29 @@ class LayoutEditorView(
 
         val row = LinearLayout(themed)
         row.orientation = LinearLayout.HORIZONTAL
-        val items = listOf<Pair<String, () -> Unit>>(
-            "🎮" to { toggleListen() },
-            "+" to { typeRow.visibility = if (typeRow.visibility == View.VISIBLE) View.GONE else View.VISIBLE },
-            "🔗" to { learn() },
-            "⧉" to { duplicate() },
-            "🗑" to { delete() },
-            "🧹" to { clearAll() },
-            "R−" to { resize(-0.01f) },
-            "R+" to { resize(0.01f) },
-            "↶" to { doUndo() },
-            "↷" to { doRedo() },
-            "▦" to { canvas.gridOn = !canvas.gridOn; canvas.refresh() },
-            "▶" to { test() },
-            "✓" to { flushSave(); ctl.stopEditor() }
+        // (значок, действие, пояснение по долгому нажатию)
+        val items: List<Triple<String, () -> Unit, Int>> = listOf(
+            Triple("🎮", { toggleListen() }, R.string.ed_help_listen),
+            Triple("+", { typeRow.visibility = if (typeRow.visibility == View.VISIBLE) View.GONE else View.VISIBLE }, R.string.ed_help_add),
+            Triple("🔗", { learn() }, R.string.ed_help_learn),
+            Triple("✥", { toggleDpadMode() }, R.string.ed_help_dpad),
+            Triple("⧉", { duplicate() }, R.string.ed_help_dup),
+            Triple("🗑", { delete() }, R.string.ed_help_del),
+            Triple("🧹", { clearAll() }, R.string.ed_help_clear),
+            Triple("R−", { resize(-0.01f) }, R.string.ed_help_rminus),
+            Triple("R+", { resize(0.01f) }, R.string.ed_help_rplus),
+            Triple("↶", { doUndo() }, R.string.ed_help_undo),
+            Triple("↷", { doRedo() }, R.string.ed_help_redo),
+            Triple("▦", { canvas.gridOn = !canvas.gridOn; canvas.refresh() }, R.string.ed_help_grid),
+            Triple("▶", { test() }, R.string.ed_help_test),
+            Triple("✓", { flushSave(); ctl.stopEditor() }, R.string.ed_help_done)
         )
-        for ((t, a) in items) {
+        for ((t, a, help) in items) {
             val btn = mb(t, a)
             if (t == "🎮") listenBtn = btn
-            row.addView(btn, LinearLayout.LayoutParams((56 * dens).toInt(), (52 * dens).toInt()))
+            // долгое нажатие — показать, что делает кнопка (в оверлее системные подсказки недоступны)
+            btn.setOnLongClickListener { showHelp(help); true }
+            row.addView(btn, LinearLayout.LayoutParams((52 * dens).toInt(), (52 * dens).toInt()).also { it.marginEnd = (4 * dens).toInt() })
         }
         val scroll = HorizontalScrollView(themed)
         scroll.setBackgroundColor(0xDD1A2129.toInt())
@@ -120,7 +128,12 @@ class LayoutEditorView(
 
         val types = LinearLayout(themed)
         types.orientation = LinearLayout.HORIZONTAL
-        for (t in BindType.entries) types.addView(mb(t.name) { addBinding(t); typeRow.visibility = View.GONE })
+        for (t in BindType.entries) {
+            types.addView(
+                mb(t.name) { addBinding(t); typeRow.visibility = View.GONE },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (52 * dens).toInt()).also { it.marginEnd = (4 * dens).toInt() }
+            )
+        }
         typeRow.addView(types)
         typeRow.setBackgroundColor(0xDD1A2129.toInt())
         typeRow.visibility = View.GONE
@@ -128,6 +141,27 @@ class LayoutEditorView(
     }
 
     // ---------------- действия ----------------
+
+    private val helpRun = Runnable { updateInfo() }
+
+    private fun showHelp(res: Int) {
+        info.text = ctx.getString(res)
+        removeCallbacks(helpRun)
+        postDelayed(helpRun, 6000)
+    }
+
+    /** D-pad: переключение между «кнопки» (каждое направление — свой палец) и «джойстик» (один палец, диагонали). */
+    private fun toggleDpadMode() {
+        val s = sel
+        if (s == null || s.type != BindType.DPAD) {
+            Toast.makeText(ctx, R.string.ed_dpad_select, Toast.LENGTH_SHORT).show()
+            return
+        }
+        pushUndo(layout.snapshot())
+        s.dpadMode = if (s.dpadMode == 1) 0 else 1
+        Toast.makeText(ctx, if (s.dpadMode == 1) R.string.ed_dpad_stick else R.string.ed_dpad_buttons, Toast.LENGTH_SHORT).show()
+        updateInfo(); scheduleSave()
+    }
 
     private fun pushUndo(snap: String) {
         undo.addLast(snap)
@@ -149,7 +183,8 @@ class LayoutEditorView(
     private fun updateInfo() {
         val b = sel
         info.text = if (b == null) ctx.getString(if (listening) R.string.editor_listen_hint else R.string.editor_hint)
-        else "#${b.id} ${b.type.name}  ${Codes.label(b.src)}  r=${"%.3f".format(b.r)}"
+        else "#${b.id} ${b.type.name}  ${Codes.label(b.src)}  r=${"%.3f".format(b.r)}" +
+            (if (b.type == BindType.DPAD) (if (b.dpadMode == 1) "  ✥ 1 палец" else "  ✥ кнопки") else "")
         canvas.selectedId = b?.id ?: -1
         canvas.refresh()
     }
@@ -363,6 +398,7 @@ class LayoutEditorView(
 
     fun release() {
         removeCallbacks(saveRun)
+        removeCallbacks(helpRun)
         Capture.cancel()
     }
 }

@@ -6,7 +6,8 @@
     android:gravity="center_vertical"
     android:minHeight="64dp"
     android:orientation="horizontal"
-    android:padding="8dp">
+    android:padding="8dp"
+    android:baselineAligned="false">
 
     <RadioButton
         android:id="@+id/rb_active"
@@ -36,15 +37,23 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_play"
         style="@style/Widget.Material3.Button.TonalButton"
-        android:layout_width="wrap_content"
+        android:layout_width="48dp"
         android:layout_height="48dp"
+        android:insetLeft="0dp"
+        android:insetRight="0dp"
         android:contentDescription="@string/launch_game"
+        android:minWidth="48dp"
+        android:padding="0dp"
         android:text="▶" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_menu"
         style="@style/Widget.Material3.Button.TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="56dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:insetLeft="0dp"
+        android:insetRight="0dp"
+        android:minWidth="48dp"
+        android:padding="0dp"
         android:text="⋮" />
 </LinearLayout>

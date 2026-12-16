@@ -466,12 +466,22 @@ class MapperEngine(private val touch: TouchInjector, private val host: Host) {
         }
     }
 
+    private fun dpadKey(L: LayoutData, i: Int, d: Int): Int =
+        when (d) { 0 -> L.src[i]; 1 -> L.src2[i]; 2 -> L.src3[i]; else -> L.src4[i] }
+
+    /**
+     * D-pad. Каждое из 4 направлений обрабатывается независимо, поэтому одновременное нажатие двух направлений
+     * (диагональ) работает в обоих режимах:
+     *  режим 0 — «кнопки»: у каждого направления свой палец в своей точке (вверх+вправо = два касания);
+     *  режим 1 — «джойстик»: один палец, смещение от центра = сумма смещений нажатых направлений
+     *            (вверх+вправо = палец уходит по диагонали). Нужен играм с одним виртуальным джойстиком.
+     */
     private fun doDpad(L: LayoutData, i: Int, W: Float, H: Float) {
+        if (L.dpadMode[i] == 1) { doDpadStick(L, i, W, H); return }
         val was = st[i]
         var nb = 0
         for (d in 0..3) {
-            val key = when (d) { 0 -> L.src[i]; 1 -> L.src2[i]; 2 -> L.src3[i]; else -> L.src4[i] }
-            val down = isDown(key)
+            val down = isDown(dpadKey(L, i, d))
             val wasDown = ((was shr d) and 1) == 1
             val k = i * 4 + d
             if (down && !wasDown) {
@@ -479,14 +489,50 @@ class MapperEngine(private val touch: TouchInjector, private val host: Host) {
                 if (id >= 0) {
                     dptr[k] = id
                     touch.down(id, L.dpad[i * 8 + d * 2] * W, L.dpad[i * 8 + d * 2 + 1] * H)
+                    nb = nb or (1 shl d)
                 }
+                // нет свободного указателя — направление будет повторно обработано в следующем пакете
             } else if (!down && wasDown) {
                 if (dptr[k] >= 0) { touch.up(dptr[k]); free(dptr[k]); dptr[k] = -1 }
+            } else if (down) {
+                nb = nb or (1 shl d)
             }
-            if (down) nb = nb or (1 shl d)
         }
         st[i] = nb
         if (nb != 0) maskAcc = maskAcc or bit(i)
+    }
+
+    private fun doDpadStick(L: LayoutData, i: Int, W: Float, H: Float) {
+        val o = i * 8
+        // центр = среднее четырёх точек (для стандартной «крестовины» это её середина)
+        val cx = (L.dpad[o] + L.dpad[o + 2] + L.dpad[o + 4] + L.dpad[o + 6]) / 4f
+        val cy = (L.dpad[o + 1] + L.dpad[o + 3] + L.dpad[o + 5] + L.dpad[o + 7]) / 4f
+        var tx = cx
+        var ty = cy
+        var nb = 0
+        for (d in 0..3) {
+            if (isDown(dpadKey(L, i, d))) {
+                nb = nb or (1 shl d)
+                tx += L.dpad[o + d * 2] - cx
+                ty += L.dpad[o + d * 2 + 1] - cy
+            }
+        }
+        val k = i * 4
+        if (nb != 0) {
+            if (dptr[k] < 0) {
+                val id = alloc()
+                if (id < 0) return
+                dptr[k] = id
+                touch.down(id, tx * W, ty * H)
+            } else if (nb != st[i]) {
+                touch.move(dptr[k], tx * W, ty * H)
+            }
+            st[i] = nb
+            maskAcc = maskAcc or bit(i)
+        } else {
+            if (dptr[k] >= 0) { touch.up(dptr[k]); free(dptr[k]); dptr[k] = -1 }
+            st[i] = 0
+        }
     }
 
     private fun doTrigger(L: LayoutData, i: Int, W: Float, H: Float) {

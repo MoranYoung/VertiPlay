@@ -66,6 +66,8 @@ class Binding(var id: Int, var type: BindType) {
     var loop = false
     var vis = Vis.INHERIT
     var group = 0
+    /** DPAD: 0 — каждое направление отдельным пальцем (кнопки), 1 — один палец-«джойстик» (диагонали складываются). */
+    var dpadMode = 0
     // Точки D-pad: вверх, вниз, влево, вправо (x,y)
     var dpad = floatArrayOf(0.15f, 0.55f, 0.15f, 0.75f, 0.05f, 0.65f, 0.25f, 0.65f)
 
@@ -80,7 +82,7 @@ class Binding(var id: Int, var type: BindType) {
         o.put("accel", accel.toDouble()); o.put("invX", invX); o.put("invY", invY)
         o.put("hold", hold); o.put("threshold", threshold.toDouble())
         o.put("layer", layer); o.put("layerTarget", layerTarget); o.put("special", special)
-        o.put("macro", macro); o.put("loop", loop); o.put("vis", vis); o.put("group", group)
+        o.put("macro", macro); o.put("loop", loop); o.put("vis", vis); o.put("group", group); o.put("dpadMode", dpadMode)
         val a = JSONArray()
         for (v in dpad) a.put(v.toDouble())
         o.put("dpad", a)
@@ -106,7 +108,7 @@ class Binding(var id: Int, var type: BindType) {
             b.layer = o.optInt("layer", -1); b.layerTarget = o.optInt("layerTarget", 0)
             b.special = o.optInt("special", 0); b.macro = o.optString("macro", "")
             b.loop = o.optBoolean("loop", false); b.vis = o.optInt("vis", Vis.INHERIT)
-            b.group = o.optInt("group", 0)
+            b.group = o.optInt("group", 0); b.dpadMode = o.optInt("dpadMode", 0)
             val a = o.optJSONArray("dpad")
             if (a != null && a.length() >= 8) {
                 for (i in 0 until 8) b.dpad[i] = a.optDouble(i, 0.5).toFloat()

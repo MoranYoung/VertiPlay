@@ -29,7 +29,12 @@
         style="@style/VpBigButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/launch_game_active" />
+        android:text="@string/launch_game_active"
+        android:maxLines="2"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="10sp"
+        android:autoSizeMaxTextSize="14sp"
+        android:autoSizeStepGranularity="1sp" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rv_presets"
@@ -40,31 +45,48 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:baselineAligned="false">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_add"
             android:layout_width="0dp"
-            android:layout_height="60dp"
+            android:layout_height="56dp"
             android:layout_weight="1"
-            android:text="@string/add_preset" />
+            android:text="@string/add_preset"
+            android:maxLines="2"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeStepGranularity="1sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_import"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="0dp"
-            android:layout_height="60dp"
-            android:layout_marginStart="6dp"
+            android:layout_height="56dp"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="@string/import_preset" />
+            android:text="@string/import_preset"
+            android:maxLines="2"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeStepGranularity="1sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_export_all"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="0dp"
-            android:layout_height="60dp"
-            android:layout_marginStart="6dp"
+            android:layout_height="56dp"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="@string/export_all" />
+            android:text="@string/export_all"
+            android:maxLines="2"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeStepGranularity="1sp" />
     </LinearLayout>
 </LinearLayout>

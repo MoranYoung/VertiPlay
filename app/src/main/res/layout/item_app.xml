@@ -6,7 +6,8 @@
     android:gravity="center_vertical"
     android:minHeight="64dp"
     android:orientation="horizontal"
-    android:padding="8dp">
+    android:padding="8dp"
+    android:baselineAligned="false">
 
     <ImageView
         android:id="@+id/iv_icon"
@@ -47,11 +48,14 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_play"
         style="@style/Widget.Material3.Button.TonalButton"
-        android:layout_width="wrap_content"
-        android:layout_height="44dp"
-        android:layout_marginEnd="4dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginEnd="8dp"
         android:contentDescription="@string/launch_game"
-        android:minWidth="0dp"
+        android:insetLeft="0dp"
+        android:insetRight="0dp"
+        android:minWidth="48dp"
+        android:padding="0dp"
         android:text="▶"
         android:visibility="gone" />
 

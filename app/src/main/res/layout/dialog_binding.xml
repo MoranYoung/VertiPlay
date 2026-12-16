@@ -34,7 +34,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:baselineAligned="false">
 
             <TextView
                 android:id="@+id/tv_src1_name"
@@ -51,9 +52,14 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_cap1"
                 style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
+                android:layout_width="112dp"
                 android:layout_height="48dp"
-                android:text="@string/bd_capture" />
+                android:text="@string/bd_capture"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="14sp"
+                android:autoSizeStepGranularity="1sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -61,7 +67,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:baselineAligned="false">
 
             <TextView
                 android:id="@+id/tv_src2_name"
@@ -78,9 +85,14 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_cap2"
                 style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
+                android:layout_width="112dp"
                 android:layout_height="48dp"
-                android:text="@string/bd_capture" />
+                android:text="@string/bd_capture"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="14sp"
+                android:autoSizeStepGranularity="1sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -88,7 +100,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:baselineAligned="false">
 
             <TextView
                 android:id="@+id/tv_src3_name"
@@ -105,9 +118,14 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_cap3"
                 style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
+                android:layout_width="112dp"
                 android:layout_height="48dp"
-                android:text="@string/bd_capture" />
+                android:text="@string/bd_capture"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="14sp"
+                android:autoSizeStepGranularity="1sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -115,7 +133,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:baselineAligned="false">
 
             <TextView
                 android:id="@+id/tv_src4_name"
@@ -132,16 +151,23 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_cap4"
                 style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
+                android:layout_width="112dp"
                 android:layout_height="48dp"
-                android:text="@string/bd_capture" />
+                android:text="@string/bd_capture"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="14sp"
+                android:autoSizeStepGranularity="1sp" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/grp_pos"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
 
             <EditText
                 android:id="@+id/et_x"
@@ -175,7 +201,9 @@
             android:id="@+id/grp_pos2"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
 
             <EditText
                 android:id="@+id/et_x2"
@@ -213,6 +241,13 @@
             android:importantForAutofill="no"
             android:inputType="text" />
 
+        <CheckBox
+            android:id="@+id/cb_dpad_stick"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/bd_dpad_stick" />
+
         <EditText
             android:id="@+id/et_hz"
             android:layout_width="match_parent"
@@ -230,7 +265,9 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:baselineAligned="false">
 
                 <EditText
                     android:id="@+id/et_dead"
@@ -277,7 +314,9 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:baselineAligned="false">
 
                 <CheckBox
                     android:id="@+id/cb_invx"
@@ -389,7 +428,12 @@
             android:id="@+id/btn_test"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="@string/bd_test" />
+            android:layout_height="56dp"
+            android:text="@string/bd_test"
+            android:maxLines="2"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeStepGranularity="1sp" />
     </LinearLayout>
 </ScrollView>

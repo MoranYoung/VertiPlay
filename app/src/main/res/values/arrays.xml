@@ -89,7 +89,7 @@
         <item>While held, taps repeat at the chosen rate (1–30 Hz).</item>
         <item>Left stick moves a finger around the center within the radius; the finger lands in the center on deflection.</item>
         <item>Right stick swipes continuously; at the zone edge the finger is silently lifted and re-placed in the center.</item>
-        <item>Hat or four buttons, each with its own screen point.</item>
+        <item>Hat or four buttons, each with its own screen point. Two directions at once (diagonal) work: either two fingers or, in "single finger" mode, one diagonal touch.</item>
         <item>Axis (trigger) with an activation threshold.</item>
         <item>A fixed swipe from point A to point B over N ms.</item>
         <item>Sequence of taps, pauses and swipes. Press again to stop.</item>

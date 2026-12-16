@@ -14,8 +14,11 @@ enum class Template(val key: String, val titleRes: Int) {
 }
 
 object Templates {
-    /** Типовая высота обрезки по умолчанию (≈ 12 % экрана; точнее — мастером «Настройка вертикали»). */
-    const val DEFAULT_CUT_FRACTION = 0.12f
+    /**
+     * Обрезка по умолчанию для новых пресетов: 37 % физической высоты экрана (под GameSir Taco).
+     * Точнее — ползунком в пресете или мастером «Настройка вертикали».
+     */
+    const val DEFAULT_CUT_FRACTION = 0.37f
 
     fun create(t: Template, pkg: String, name: String, physH: Int): Preset {
         val p = Preset(Preset.newId(), pkg, name)

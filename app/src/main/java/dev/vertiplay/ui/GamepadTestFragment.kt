@@ -47,8 +47,12 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
                 KeyEvent.ACTION_DOWN -> if (ev.repeatCount == 0) {
                     andPressed.add(name); gotAndroid = true
                     addLog("Android  $name ↓")
+                    androidPadName(keyCode)?.let { b.gtPadView.setDown(it, true) }
                 }
-                KeyEvent.ACTION_UP -> { andPressed.remove(name); addLog("Android  $name ↑") }
+                KeyEvent.ACTION_UP -> {
+                    andPressed.remove(name); addLog("Android  $name ↑")
+                    androidPadName(keyCode)?.let { b.gtPadView.setDown(it, false) }
+                }
             }
             render()
             true
@@ -60,6 +64,13 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
                 val v = ev.getAxisValue(axis)
                 if (Math.abs(v) > 0.05f) axes[label] = fmt(v) else axes.remove(label)
             }
+            // визуальная схема (канал Android)
+            val pv = b.gtPadView
+            pv.setAxis("LX", ev.getAxisValue(MotionEvent.AXIS_X)); pv.setAxis("LY", ev.getAxisValue(MotionEvent.AXIS_Y))
+            pv.setAxis("RX", ev.getAxisValue(MotionEvent.AXIS_RX)); pv.setAxis("RY", ev.getAxisValue(MotionEvent.AXIS_RY))
+            pv.setAxis("LT", maxOf(ev.getAxisValue(MotionEvent.AXIS_LTRIGGER), ev.getAxisValue(MotionEvent.AXIS_BRAKE)))
+            pv.setAxis("RT", maxOf(ev.getAxisValue(MotionEvent.AXIS_RTRIGGER), ev.getAxisValue(MotionEvent.AXIS_GAS)))
+            pv.setAxis("HX", ev.getAxisValue(MotionEvent.AXIS_HAT_X)); pv.setAxis("HY", ev.getAxisValue(MotionEvent.AXIS_HAT_Y))
             render()
             true
         }
@@ -100,6 +111,7 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
 
     private fun clearAll() {
         rawPressed.clear(); andPressed.clear(); axes.clear(); log.clear()
+        _b?.gtPadView?.clear()
         gotRaw = false; gotAndroid = false
         render()
     }
@@ -124,12 +136,14 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
                     if (v == 2) continue
                     val n = Codes.keyName(code)
                     if (v != 0) rawPressed.add(n) else rawPressed.remove(n)
+                    rawPadName(code)?.let { b.gtPadView.setDown(it, v != 0) }
                     gotRaw = true
                     addLog("VertiPlay  $n ${if (v != 0) "↓" else "↑"}")
                 }
                 3 -> {
                     val n = Codes.axisName(code)
                     gotRaw = true
+                    rawPadAxis(code)?.let { b.gtPadView.setAxis(it, if (code == Codes.ABS_HAT0X || code == Codes.ABS_HAT0Y) v.toFloat() else norm / 1000f) }
                     if (code == Codes.ABS_HAT0X || code == Codes.ABS_HAT0Y) {
                         if (v != 0) axes[n] = v.toString() else axes.remove(n)
                     } else if (Math.abs(norm) > 60) {
@@ -197,6 +211,37 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
         else getString(R.string.gt_axes, axes.entries.joinToString("  ") { it.key + " " + it.value })
 
         bb.gtTvLog.text = if (log.isEmpty()) getString(R.string.gt_waiting) else log.joinToString("\n")
+    }
+
+    /** Код evdev → имя кнопки на схеме. */
+    private fun rawPadName(code: Int): String? = when (code) {
+        Codes.BTN_SOUTH -> "A"; Codes.BTN_EAST -> "B"; Codes.BTN_NORTH -> "X"; Codes.BTN_WEST -> "Y"
+        Codes.BTN_TL -> "LB"; Codes.BTN_TR -> "RB"; Codes.BTN_TL2 -> "LT"; Codes.BTN_TR2 -> "RT"
+        Codes.BTN_SELECT -> "SELECT"; Codes.BTN_START -> "START"; Codes.BTN_MODE -> "MODE"
+        Codes.BTN_THUMBL -> "L3"; Codes.BTN_THUMBR -> "R3"
+        Codes.BTN_DPAD_UP -> "UP"; Codes.BTN_DPAD_DOWN -> "DOWN"; Codes.BTN_DPAD_LEFT -> "LEFT"; Codes.BTN_DPAD_RIGHT -> "RIGHT"
+        else -> null
+    }
+
+    /** Ось evdev → имя оси на схеме (триггеры — 0..1, стики — −1..1, хат — −1/0/1). */
+    private fun rawPadAxis(code: Int): String? = when (code) {
+        Codes.ABS_X -> "LX"; Codes.ABS_Y -> "LY"; Codes.ABS_RX -> "RX"; Codes.ABS_RY -> "RY"
+        Codes.ABS_Z, Codes.ABS_BRAKE -> "LT"; Codes.ABS_RZ, Codes.ABS_GAS -> "RT"
+        Codes.ABS_HAT0X -> "HX"; Codes.ABS_HAT0Y -> "HY"
+        else -> null
+    }
+
+    private fun androidPadName(keyCode: Int): String? = when (keyCode) {
+        KeyEvent.KEYCODE_BUTTON_A -> "A"; KeyEvent.KEYCODE_BUTTON_B -> "B"
+        KeyEvent.KEYCODE_BUTTON_X -> "X"; KeyEvent.KEYCODE_BUTTON_Y -> "Y"
+        KeyEvent.KEYCODE_BUTTON_L1 -> "LB"; KeyEvent.KEYCODE_BUTTON_R1 -> "RB"
+        KeyEvent.KEYCODE_BUTTON_L2 -> "LT"; KeyEvent.KEYCODE_BUTTON_R2 -> "RT"
+        KeyEvent.KEYCODE_BUTTON_SELECT -> "SELECT"; KeyEvent.KEYCODE_BUTTON_START -> "START"
+        KeyEvent.KEYCODE_BUTTON_MODE -> "MODE"
+        KeyEvent.KEYCODE_BUTTON_THUMBL -> "L3"; KeyEvent.KEYCODE_BUTTON_THUMBR -> "R3"
+        KeyEvent.KEYCODE_DPAD_UP -> "UP"; KeyEvent.KEYCODE_DPAD_DOWN -> "DOWN"
+        KeyEvent.KEYCODE_DPAD_LEFT -> "LEFT"; KeyEvent.KEYCODE_DPAD_RIGHT -> "RIGHT"
+        else -> null
     }
 
     companion object {

@@ -44,7 +44,7 @@ class VerticalWizardActivity : AppCompatActivity() {
         val store = JsonStore.get(this)
         val preset = presetId?.let { store.preset(it) }
         b.phone.aspect = physW.toFloat() / physH
-        b.phone.fraction = (preset?.cutPx ?: (physH * 0.12f).toInt()).toFloat() / physH
+        b.phone.fraction = (preset?.cutPx ?: (physH * dev.vertiplay.data.Templates.DEFAULT_CUT_FRACTION).toInt()).toFloat() / physH
         b.phone.onChange = { update() }
         b.btnFromMm.setOnClickListener {
             val mm = b.etMm.text.toString().replace(',', '.').toFloatOrNull() ?: return@setOnClickListener
@@ -78,7 +78,7 @@ class VerticalWizardActivity : AppCompatActivity() {
 /** Контур телефона с перетаскиваемой линией «верх контроллера» (снизу вверх). */
 class PhoneOutlineView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
     var aspect = 0.45f
-    var fraction = 0.12f
+    var fraction = dev.vertiplay.data.Templates.DEFAULT_CUT_FRACTION
         set(v) { field = v.coerceIn(0f, 0.5f); invalidate() }
     var onChange: (() -> Unit)? = null
 

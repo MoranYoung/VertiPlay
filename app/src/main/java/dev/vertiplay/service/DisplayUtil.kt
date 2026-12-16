@@ -25,6 +25,20 @@ object DisplayUtil {
         return intArrayOf(m.widthPixels, m.heightPixels)
     }
 
+    /**
+     * Физическая высота экрана (портрет) без учёта текущего wm size. Если экран сейчас уменьшен (в т.ч. из-за опции
+     * «применять разрешение к самому VertiPlay»), спрашиваем сервис; без него — текущий размер.
+     */
+    fun physHeight(ctx: Context): Int {
+        val sz = size(ctx)
+        val cur = maxOf(sz[0], sz[1])
+        return try {
+            val s = dev.vertiplay.shizuku.ShizukuManager.service ?: return cur
+            val ph = org.json.JSONObject(s.displayInfo).optInt("physH", 0)
+            if (ph > 0) maxOf(ph, cur) else cur
+        } catch (_: Throwable) { cur }
+    }
+
     fun refreshRate(ctx: Context): Float = try { display(ctx).refreshRate } catch (_: Throwable) { 60f }
 
     fun dp(ctx: Context, v: Float): Int = (v * ctx.resources.displayMetrics.density + 0.5f).toInt()

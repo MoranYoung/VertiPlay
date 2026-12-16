@@ -371,6 +371,7 @@ class PresetEditorActivity : AppCompatActivity() {
             vis(d.grpPos, t != BindType.DPAD && t != BindType.LAYER && t != BindType.SPECIAL)
             vis(d.grpPos2, t == BindType.SWIPE || t == BindType.TAP)
             vis(d.etDpad, t == BindType.DPAD)
+            vis(d.cbDpadStick, t == BindType.DPAD)
             vis(d.etHz, t == BindType.TURBO)
             vis(d.grpStick, stickLike)
             vis(d.cbHold, t == BindType.STICK)
@@ -389,6 +390,7 @@ class PresetEditorActivity : AppCompatActivity() {
         d.etDead.setText(Ui.fmt(bd.dead, 2)); d.etSensx.setText(Ui.fmt(bd.sensX, 2)); d.etSensy.setText(Ui.fmt(bd.sensY, 2))
         d.etAccel.setText(Ui.fmt(bd.accel, 2)); d.etThr.setText(Ui.fmt(bd.threshold, 2))
         d.cbInvx.isChecked = bd.invX; d.cbInvy.isChecked = bd.invY; d.cbHold.isChecked = bd.hold; d.cbLoop.isChecked = bd.loop
+        d.cbDpadStick.isChecked = bd.dpadMode == 1
         d.etMacro.setText(bd.macro)
         Ui.spinner(this, d.spinCurve, Ui.arr(this, R.array.curve_entries), bd.curve)
         Ui.spinner(this, d.spinLayerTarget, Ui.arr(this, R.array.layer_target_entries), bd.layerTarget)
@@ -433,6 +435,7 @@ class PresetEditorActivity : AppCompatActivity() {
                 bd.sensX = d.etSensx.float(bd.sensX); bd.sensY = d.etSensy.float(bd.sensY)
                 bd.accel = d.etAccel.float(bd.accel); bd.threshold = d.etThr.float(bd.threshold).coerceIn(0.05f, 0.95f)
                 bd.invX = d.cbInvx.isChecked; bd.invY = d.cbInvy.isChecked; bd.hold = d.cbHold.isChecked; bd.loop = d.cbLoop.isChecked
+                bd.dpadMode = if (d.cbDpadStick.isChecked) 1 else 0
                 bd.macro = d.etMacro.text.toString()
                 bd.curve = d.spinCurve.selectedItemPosition
                 bd.layerTarget = d.spinLayerTarget.selectedItemPosition

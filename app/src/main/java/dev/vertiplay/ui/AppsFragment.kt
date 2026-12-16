@@ -171,8 +171,7 @@ class AppsFragment : Fragment() {
         val ap = store.profile(e.pkg)
         ap.enabled = on
         if (on && store.presets(e.pkg).isEmpty()) {
-            val sz = DisplayUtil.size(ctx)
-            val p = Templates.create(Template.TACO, e.pkg, getString(R.string.preset_vertical), maxOf(sz[0], sz[1]))
+            val p = Templates.create(Template.TACO, e.pkg, getString(R.string.preset_vertical), DisplayUtil.physHeight(ctx))
             p.orientation = 1
             store.save(p)
             ap.activePresetId = p.id

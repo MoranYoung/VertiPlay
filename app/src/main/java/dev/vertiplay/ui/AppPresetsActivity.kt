@@ -116,8 +116,7 @@ class AppPresetsActivity : AppCompatActivity() {
             et.setText(names[w])
             AlertDialog.Builder(this).setTitle(R.string.preset_name).setView(et)
                 .setPositiveButton(android.R.string.ok) { _, _ ->
-                    val sz = DisplayUtil.size(this)
-                    val p = Templates.create(ts[w], pkg, et.text.toString().ifBlank { names[w] }, maxOf(sz[0], sz[1]))
+                    val p = Templates.create(ts[w], pkg, et.text.toString().ifBlank { names[w] }, DisplayUtil.physHeight(this))
                     store.save(p)
                     val ap = store.profile(pkg)
                     if (ap.activePresetId.isEmpty()) ap.activePresetId = p.id

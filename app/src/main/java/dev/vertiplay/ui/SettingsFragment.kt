@@ -70,6 +70,9 @@ class SettingsFragment : Fragment() {
         b.swShiftTop.isChecked = st.shiftTop
         b.swShiftTop.setOnCheckedChangeListener { _, on -> st.shiftTop = on; ProfileSync.pushAll(ctx) }
 
+        b.swApplySelf.isChecked = st.applySelfResolution
+        b.swApplySelf.setOnCheckedChangeListener { _, on -> st.applySelfResolution = on; ProfileSync.pushAll(ctx) }
+
         Ui.seek(b.sbFloatSize, st.floatSizeDp - 32, { p, _ -> b.tvFloatSize.text = getString(R.string.float_size_fmt, 32 + p) }) {
             st.floatSizeDp = 32 + b.sbFloatSize.progress; overlay()?.refreshWindows()
         }

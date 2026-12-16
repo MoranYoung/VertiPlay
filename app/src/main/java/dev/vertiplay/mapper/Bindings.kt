@@ -32,6 +32,7 @@ class LayoutData(val n: Int) {
     val layer = IntArray(n)
     val layerTarget = IntArray(n)
     val special = IntArray(n)
+    val dpadMode = IntArray(n)
     val loop = BooleanArray(n)
     val dpad = FloatArray(n * 8)
     val macro = arrayOfNulls<FloatArray>(n)
@@ -74,7 +75,7 @@ class LayoutData(val n: Int) {
                 d.invX[i] = b.invX; d.invY[i] = b.invY; d.hold[i] = b.hold
                 d.thr[i] = b.threshold.coerceIn(0.05f, 0.95f)
                 d.layer[i] = b.layer; d.layerTarget[i] = b.layerTarget
-                d.special[i] = b.special; d.loop[i] = b.loop
+                d.special[i] = b.special; d.loop[i] = b.loop; d.dpadMode[i] = b.dpadMode
                 for (k in 0 until 8) d.dpad[i * 8 + k] = b.dpad[k]
                 if (b.type.id == 9) d.macro[i] = parseMacro(b.macro)
             }

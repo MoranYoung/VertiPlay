@@ -20,6 +20,8 @@ class Settings private constructor(ctx: Context) {
     var floatStyle: Int get() = i("float_style", 0); set(v) = pi("float_style", v)
     /** Прижимать уменьшенную картинку к верху экрана (с пересчётом настоящих касаний). */
     var shiftTop: Boolean get() = b("shift_top", true); set(v) = pb("shift_top", v)
+    /** Применять размер экрана последней игры и к самому VertiPlay (интерфейс помещается над контроллером). */
+    var applySelfResolution: Boolean get() = b("apply_self_res", false); set(v) = pb("apply_self_res", v)
     var floatSizeDp: Int get() = i("float_size", 48); set(v) = pi("float_size", v)
     var floatAlpha: Int get() = i("float_alpha", 70); set(v) = pi("float_alpha", v)
     var visMode: Int get() = i("vis_mode", Vis.OUTLINE); set(v) = pi("vis_mode", v)
