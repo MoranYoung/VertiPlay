@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- D-pad -->
+    <string name="bd_dpad_stick">Single finger (joystick): diagonals are combined into one touch</string>
+
+    <!-- Settings: resolution for VertiPlay itself -->
+    <string name="set_apply_self">Apply the resolution to VertiPlay itself</string>
+    <string name="set_apply_self_hint">On: when you open VertiPlay after a game, the screen stays reduced exactly like in the last game, so the UI fits above the controller. Off: the screen size returns to normal when VertiPlay is opened.</string>
+
+    <!-- Gamepad diagnostics -->
+    <string name="gt_visual_title">Visual check</string>
+    <string name="gt_visual_hint">Pressed buttons light up, sticks and triggers show their position.</string>
+
+    <!-- On-game layout editor: toolbar help (long press) -->
+    <string name="ed_help_listen">🎮 Listen to the gamepad. On: any button/stick/d-pad you press on the gamepad instantly appears on screen (pressing again selects the existing one). Dimmed = off.</string>
+    <string name="ed_help_add">＋ Add a button manually: opens the type list (HOLD, TAP, STICK, DPAD…). Then assign a source with 🔗.</string>
+    <string name="ed_help_learn">🔗 Assign a source to the selected button: tap 🔗, then press the button/stick on the gamepad.</string>
+    <string name="ed_help_dup">⧉ Duplicate the selected button (the copy is offset and its source is cleared — assign it again).</string>
+    <string name="ed_help_del">🗑 Delete the selected button.</string>
+    <string name="ed_help_clear">🧹 Clear the whole layout (can be undone with ↶).</string>
+    <string name="ed_help_rminus">R− Make the selected button\'s radius (touch area) smaller.</string>
+    <string name="ed_help_rplus">R+ Make the selected button\'s radius (touch area) larger.</string>
+    <string name="ed_help_undo">↶ Undo the last action.</string>
+    <string name="ed_help_redo">↷ Redo the undone action.</string>
+    <string name="ed_help_grid">▦ Show/hide the alignment grid.</string>
+    <string name="ed_help_test">▶ Test press: sends a tap to the game at the selected button\'s point to check where it lands.</string>
+    <string name="ed_help_done">✓ Save and leave the editor.</string>
+    <string name="ed_help_dpad">✥ D-pad mode (for the selected d-pad): "buttons" — one finger per direction; "1 finger" — joystick-like, up+right = a diagonal with one touch.</string>
+    <string name="ed_dpad_select">Select a d-pad (DPAD) on screen first</string>
+    <string name="ed_dpad_stick">D-pad: single finger (joystick), diagonals work</string>
+    <string name="ed_dpad_buttons">D-pad: buttons, one finger per direction</string>
+</resources>

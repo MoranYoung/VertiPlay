@@ -1,0 +1,2455 @@
+diff --git a/README.md b/README.md
+index 90deddf..ceeb0bc 100644
+--- a/README.md
++++ b/README.md
+@@ -28,6 +28,18 @@
+ 
+ ## Что изменилось в этой версии
+ 
++### 1.0.2
++
++* **D-pad: одновременно два направления.** Каждое направление обрабатывается независимо, диагонали работают в двух режимах: «кнопки» (у каждого направления свой палец) и новый «один палец (джойстик)» — вверх+вправо превращается в одно касание по диагонали. Режим переключается флажком в окне привязки или кнопкой ✥ в редакторе поверх игры. Также исправлено: если не хватило свободного указателя, направление теперь обрабатывается повторно, а не «залипает».
++* **Разрешение для самого VertiPlay.** Настройки → «Применять разрешение к самому VertiPlay»: при открытии VertiPlay после игры экран остаётся уменьшенным, как в последней игре. Выключено — размер возвращается к обычному.
++* **Выровнены кнопки** во всех экранах, диалогах и панелях: единая высота 56 dp, `center_vertical` у рядов, текст на кнопках в рядах автоматически уменьшается, чтобы влезать.
++* **Диагностика геймпада:** визуальная схема — подсвечиваются нажатые кнопки (включая несколько сразу), стики, триггеры, крестовина.
++* **Обрезка по умолчанию 37 %** физической высоты экрана (GameSir Taco) для новых пресетов; считается от физической высоты, даже если экран сейчас уменьшен.
++* **Быстрая панель (плавающая кнопка):** убраны настройки обрезки и ряд пресетов (кнопка «Вертикаль»); остался только маппинг.
++* **Редактор раскладки поверх игры:** долгое нажатие на любую кнопку панели показывает, что она делает.
++
++### 1.0.1
++
+ * **Картинка снова прижата к верху.** После `wm size` кадр прижимается к верхнему краю (`DisplayShifter`), а мёртвая зона сверху устранена: новый `TouchBridge` перехватывает настоящие касания тачскрина (EVIOCGRAB), пересчитывает их в координаты прижатого кадра и инжектирует в игру. Если перехват невозможен на вашей прошивке, VertiPlay сам возвращает картинку по центру (сенсор не остаётся со сдвигом) и показывает причину. Отключается в Настройках («Прижимать картинку к верху»). Работает в портрете; в ландшафте кадр остаётся по центру.
+ * **Настройка пресета «нажал кнопку → она появилась».** Редактор на экране теперь начинает с вопроса «Чистый экран?», затем слушает геймпад: нажатая кнопка / стик / крестовина сразу появляется на экране (повторное нажатие выделяет уже созданную), её остаётся перетащить. Кнопка 🎮 — вкл/выкл прослушивания, 🔗 — назначить источник выбранной кнопке, 🧹 — очистить всё. Игра запускается автоматически, если она ещё не открыта. Исправлена потеря правок: раскладка из экранного редактора больше не перезаписывается устаревшей копией при сворачивании экрана пресета.
+ * **Маппер запускается сам.** Кнопка «Запустить маппер» убрана: сервис поднимается при открытии VertiPlay / запуске игры из списка / после перезагрузки, а правила включаются, когда нужное приложение выходит на передний план. Выключить можно действием «Выключить» в уведомлении.
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index 5ed5826..91861d2 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -12,8 +12,8 @@ android {
+         applicationId = "dev.vertiplay"
+         minSdk = 30
+         targetSdk = 36
+-        versionCode = 2
+-        versionName = "1.0.1"
++        versionCode = 3
++        versionName = "1.0.2"
+     }
+ 
+     buildTypes {
+diff --git a/app/src/main/java/dev/vertiplay/data/Models.kt b/app/src/main/java/dev/vertiplay/data/Models.kt
+index 2304637..ea7332b 100644
+--- a/app/src/main/java/dev/vertiplay/data/Models.kt
++++ b/app/src/main/java/dev/vertiplay/data/Models.kt
+@@ -66,6 +66,8 @@ class Binding(var id: Int, var type: BindType) {
+     var loop = false
+     var vis = Vis.INHERIT
+     var group = 0
++    /** DPAD: 0 — каждое направление отдельным пальцем (кнопки), 1 — один палец-«джойстик» (диагонали складываются). */
++    var dpadMode = 0
+     // Точки D-pad: вверх, вниз, влево, вправо (x,y)
+     var dpad = floatArrayOf(0.15f, 0.55f, 0.15f, 0.75f, 0.05f, 0.65f, 0.25f, 0.65f)
+ 
+@@ -80,7 +82,7 @@ class Binding(var id: Int, var type: BindType) {
+         o.put("accel", accel.toDouble()); o.put("invX", invX); o.put("invY", invY)
+         o.put("hold", hold); o.put("threshold", threshold.toDouble())
+         o.put("layer", layer); o.put("layerTarget", layerTarget); o.put("special", special)
+-        o.put("macro", macro); o.put("loop", loop); o.put("vis", vis); o.put("group", group)
++        o.put("macro", macro); o.put("loop", loop); o.put("vis", vis); o.put("group", group); o.put("dpadMode", dpadMode)
+         val a = JSONArray()
+         for (v in dpad) a.put(v.toDouble())
+         o.put("dpad", a)
+@@ -106,7 +108,7 @@ class Binding(var id: Int, var type: BindType) {
+             b.layer = o.optInt("layer", -1); b.layerTarget = o.optInt("layerTarget", 0)
+             b.special = o.optInt("special", 0); b.macro = o.optString("macro", "")
+             b.loop = o.optBoolean("loop", false); b.vis = o.optInt("vis", Vis.INHERIT)
+-            b.group = o.optInt("group", 0)
++            b.group = o.optInt("group", 0); b.dpadMode = o.optInt("dpadMode", 0)
+             val a = o.optJSONArray("dpad")
+             if (a != null && a.length() >= 8) {
+                 for (i in 0 until 8) b.dpad[i] = a.optDouble(i, 0.5).toFloat()
+diff --git a/app/src/main/java/dev/vertiplay/data/Settings.kt b/app/src/main/java/dev/vertiplay/data/Settings.kt
+index 0abe4b8..a61ed33 100644
+--- a/app/src/main/java/dev/vertiplay/data/Settings.kt
++++ b/app/src/main/java/dev/vertiplay/data/Settings.kt
+@@ -20,6 +20,8 @@ class Settings private constructor(ctx: Context) {
+     var floatStyle: Int get() = i("float_style", 0); set(v) = pi("float_style", v)
+     /** Прижимать уменьшенную картинку к верху экрана (с пересчётом настоящих касаний). */
+     var shiftTop: Boolean get() = b("shift_top", true); set(v) = pb("shift_top", v)
++    /** Применять размер экрана последней игры и к самому VertiPlay (интерфейс помещается над контроллером). */
++    var applySelfResolution: Boolean get() = b("apply_self_res", false); set(v) = pb("apply_self_res", v)
+     var floatSizeDp: Int get() = i("float_size", 48); set(v) = pi("float_size", v)
+     var floatAlpha: Int get() = i("float_alpha", 70); set(v) = pi("float_alpha", v)
+     var visMode: Int get() = i("vis_mode", Vis.OUTLINE); set(v) = pi("vis_mode", v)
+diff --git a/app/src/main/java/dev/vertiplay/data/Templates.kt b/app/src/main/java/dev/vertiplay/data/Templates.kt
+index 0d8ce04..d7819e7 100644
+--- a/app/src/main/java/dev/vertiplay/data/Templates.kt
++++ b/app/src/main/java/dev/vertiplay/data/Templates.kt
+@@ -14,8 +14,11 @@ enum class Template(val key: String, val titleRes: Int) {
+ }
+ 
+ object Templates {
+-    /** Типовая высота обрезки по умолчанию (≈ 12 % экрана; точнее — мастером «Настройка вертикали»). */
+-    const val DEFAULT_CUT_FRACTION = 0.12f
++    /**
++     * Обрезка по умолчанию для новых пресетов: 37 % физической высоты экрана (под GameSir Taco).
++     * Точнее — ползунком в пресете или мастером «Настройка вертикали».
++     */
++    const val DEFAULT_CUT_FRACTION = 0.37f
+ 
+     fun create(t: Template, pkg: String, name: String, physH: Int): Preset {
+         val p = Preset(Preset.newId(), pkg, name)
+diff --git a/app/src/main/java/dev/vertiplay/mapper/Bindings.kt b/app/src/main/java/dev/vertiplay/mapper/Bindings.kt
+index de57e0b..35bd5cb 100644
+--- a/app/src/main/java/dev/vertiplay/mapper/Bindings.kt
++++ b/app/src/main/java/dev/vertiplay/mapper/Bindings.kt
+@@ -32,6 +32,7 @@ class LayoutData(val n: Int) {
+     val layer = IntArray(n)
+     val layerTarget = IntArray(n)
+     val special = IntArray(n)
++    val dpadMode = IntArray(n)
+     val loop = BooleanArray(n)
+     val dpad = FloatArray(n * 8)
+     val macro = arrayOfNulls<FloatArray>(n)
+@@ -74,7 +75,7 @@ class LayoutData(val n: Int) {
+                 d.invX[i] = b.invX; d.invY[i] = b.invY; d.hold[i] = b.hold
+                 d.thr[i] = b.threshold.coerceIn(0.05f, 0.95f)
+                 d.layer[i] = b.layer; d.layerTarget[i] = b.layerTarget
+-                d.special[i] = b.special; d.loop[i] = b.loop
++                d.special[i] = b.special; d.loop[i] = b.loop; d.dpadMode[i] = b.dpadMode
+                 for (k in 0 until 8) d.dpad[i * 8 + k] = b.dpad[k]
+                 if (b.type.id == 9) d.macro[i] = parseMacro(b.macro)
+             }
+diff --git a/app/src/main/java/dev/vertiplay/mapper/MapperEngine.kt b/app/src/main/java/dev/vertiplay/mapper/MapperEngine.kt
+index dfe64f3..b20a957 100644
+--- a/app/src/main/java/dev/vertiplay/mapper/MapperEngine.kt
++++ b/app/src/main/java/dev/vertiplay/mapper/MapperEngine.kt
+@@ -466,12 +466,22 @@ class MapperEngine(private val touch: TouchInjector, private val host: Host) {
+         }
+     }
+ 
++    private fun dpadKey(L: LayoutData, i: Int, d: Int): Int =
++        when (d) { 0 -> L.src[i]; 1 -> L.src2[i]; 2 -> L.src3[i]; else -> L.src4[i] }
++
++    /**
++     * D-pad. Каждое из 4 направлений обрабатывается независимо, поэтому одновременное нажатие двух направлений
++     * (диагональ) работает в обоих режимах:
++     *  режим 0 — «кнопки»: у каждого направления свой палец в своей точке (вверх+вправо = два касания);
++     *  режим 1 — «джойстик»: один палец, смещение от центра = сумма смещений нажатых направлений
++     *            (вверх+вправо = палец уходит по диагонали). Нужен играм с одним виртуальным джойстиком.
++     */
+     private fun doDpad(L: LayoutData, i: Int, W: Float, H: Float) {
++        if (L.dpadMode[i] == 1) { doDpadStick(L, i, W, H); return }
+         val was = st[i]
+         var nb = 0
+         for (d in 0..3) {
+-            val key = when (d) { 0 -> L.src[i]; 1 -> L.src2[i]; 2 -> L.src3[i]; else -> L.src4[i] }
+-            val down = isDown(key)
++            val down = isDown(dpadKey(L, i, d))
+             val wasDown = ((was shr d) and 1) == 1
+             val k = i * 4 + d
+             if (down && !wasDown) {
+@@ -479,16 +489,52 @@ class MapperEngine(private val touch: TouchInjector, private val host: Host) {
+                 if (id >= 0) {
+                     dptr[k] = id
+                     touch.down(id, L.dpad[i * 8 + d * 2] * W, L.dpad[i * 8 + d * 2 + 1] * H)
++                    nb = nb or (1 shl d)
+                 }
++                // нет свободного указателя — направление будет повторно обработано в следующем пакете
+             } else if (!down && wasDown) {
+                 if (dptr[k] >= 0) { touch.up(dptr[k]); free(dptr[k]); dptr[k] = -1 }
++            } else if (down) {
++                nb = nb or (1 shl d)
+             }
+-            if (down) nb = nb or (1 shl d)
+         }
+         st[i] = nb
+         if (nb != 0) maskAcc = maskAcc or bit(i)
+     }
+ 
++    private fun doDpadStick(L: LayoutData, i: Int, W: Float, H: Float) {
++        val o = i * 8
++        // центр = среднее четырёх точек (для стандартной «крестовины» это её середина)
++        val cx = (L.dpad[o] + L.dpad[o + 2] + L.dpad[o + 4] + L.dpad[o + 6]) / 4f
++        val cy = (L.dpad[o + 1] + L.dpad[o + 3] + L.dpad[o + 5] + L.dpad[o + 7]) / 4f
++        var tx = cx
++        var ty = cy
++        var nb = 0
++        for (d in 0..3) {
++            if (isDown(dpadKey(L, i, d))) {
++                nb = nb or (1 shl d)
++                tx += L.dpad[o + d * 2] - cx
++                ty += L.dpad[o + d * 2 + 1] - cy
++            }
++        }
++        val k = i * 4
++        if (nb != 0) {
++            if (dptr[k] < 0) {
++                val id = alloc()
++                if (id < 0) return
++                dptr[k] = id
++                touch.down(id, tx * W, ty * H)
++            } else if (nb != st[i]) {
++                touch.move(dptr[k], tx * W, ty * H)
++            }
++            st[i] = nb
++            maskAcc = maskAcc or bit(i)
++        } else {
++            if (dptr[k] >= 0) { touch.up(dptr[k]); free(dptr[k]); dptr[k] = -1 }
++            st[i] = 0
++        }
++    }
++
+     private fun doTrigger(L: LayoutData, i: Int, W: Float, H: Float) {
+         val s = L.src[i]
+         val pressed = if (s in 1 until Codes.MAX_KEY) keyDown[s] else {
+diff --git a/app/src/main/java/dev/vertiplay/overlay/LayoutEditorView.kt b/app/src/main/java/dev/vertiplay/overlay/LayoutEditorView.kt
+index b710fd0..d212914 100644
+--- a/app/src/main/java/dev/vertiplay/overlay/LayoutEditorView.kt
++++ b/app/src/main/java/dev/vertiplay/overlay/LayoutEditorView.kt
+@@ -79,7 +79,11 @@ class LayoutEditorView(
+         b.isAllCaps = false
+         b.minWidth = 0
+         b.minimumWidth = 0
+-        b.setPadding((10 * dens).toInt(), 0, (10 * dens).toInt(), 0)
++        b.maxLines = 1
++        // одинаковые отступы у всех кнопок панели — текст стоит на одной линии
++        b.insetTop = 0
++        b.insetBottom = 0
++        b.setPadding((6 * dens).toInt(), 0, (6 * dens).toInt(), 0)
+         b.setOnClickListener { onClick() }
+         return b
+     }
+@@ -92,25 +96,29 @@ class LayoutEditorView(
+ 
+         val row = LinearLayout(themed)
+         row.orientation = LinearLayout.HORIZONTAL
+-        val items = listOf<Pair<String, () -> Unit>>(
+-            "🎮" to { toggleListen() },
+-            "+" to { typeRow.visibility = if (typeRow.visibility == View.VISIBLE) View.GONE else View.VISIBLE },
+-            "🔗" to { learn() },
+-            "⧉" to { duplicate() },
+-            "🗑" to { delete() },
+-            "🧹" to { clearAll() },
+-            "R−" to { resize(-0.01f) },
+-            "R+" to { resize(0.01f) },
+-            "↶" to { doUndo() },
+-            "↷" to { doRedo() },
+-            "▦" to { canvas.gridOn = !canvas.gridOn; canvas.refresh() },
+-            "▶" to { test() },
+-            "✓" to { flushSave(); ctl.stopEditor() }
++        // (значок, действие, пояснение по долгому нажатию)
++        val items: List<Triple<String, () -> Unit, Int>> = listOf(
++            Triple("🎮", { toggleListen() }, R.string.ed_help_listen),
++            Triple("+", { typeRow.visibility = if (typeRow.visibility == View.VISIBLE) View.GONE else View.VISIBLE }, R.string.ed_help_add),
++            Triple("🔗", { learn() }, R.string.ed_help_learn),
++            Triple("✥", { toggleDpadMode() }, R.string.ed_help_dpad),
++            Triple("⧉", { duplicate() }, R.string.ed_help_dup),
++            Triple("🗑", { delete() }, R.string.ed_help_del),
++            Triple("🧹", { clearAll() }, R.string.ed_help_clear),
++            Triple("R−", { resize(-0.01f) }, R.string.ed_help_rminus),
++            Triple("R+", { resize(0.01f) }, R.string.ed_help_rplus),
++            Triple("↶", { doUndo() }, R.string.ed_help_undo),
++            Triple("↷", { doRedo() }, R.string.ed_help_redo),
++            Triple("▦", { canvas.gridOn = !canvas.gridOn; canvas.refresh() }, R.string.ed_help_grid),
++            Triple("▶", { test() }, R.string.ed_help_test),
++            Triple("✓", { flushSave(); ctl.stopEditor() }, R.string.ed_help_done)
+         )
+-        for ((t, a) in items) {
++        for ((t, a, help) in items) {
+             val btn = mb(t, a)
+             if (t == "🎮") listenBtn = btn
+-            row.addView(btn, LinearLayout.LayoutParams((56 * dens).toInt(), (52 * dens).toInt()))
++            // долгое нажатие — показать, что делает кнопка (в оверлее системные подсказки недоступны)
++            btn.setOnLongClickListener { showHelp(help); true }
++            row.addView(btn, LinearLayout.LayoutParams((52 * dens).toInt(), (52 * dens).toInt()).also { it.marginEnd = (4 * dens).toInt() })
+         }
+         val scroll = HorizontalScrollView(themed)
+         scroll.setBackgroundColor(0xDD1A2129.toInt())
+@@ -120,7 +128,12 @@ class LayoutEditorView(
+ 
+         val types = LinearLayout(themed)
+         types.orientation = LinearLayout.HORIZONTAL
+-        for (t in BindType.entries) types.addView(mb(t.name) { addBinding(t); typeRow.visibility = View.GONE })
++        for (t in BindType.entries) {
++            types.addView(
++                mb(t.name) { addBinding(t); typeRow.visibility = View.GONE },
++                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (52 * dens).toInt()).also { it.marginEnd = (4 * dens).toInt() }
++            )
++        }
+         typeRow.addView(types)
+         typeRow.setBackgroundColor(0xDD1A2129.toInt())
+         typeRow.visibility = View.GONE
+@@ -129,6 +142,27 @@ class LayoutEditorView(
+ 
+     // ---------------- действия ----------------
+ 
++    private val helpRun = Runnable { updateInfo() }
++
++    private fun showHelp(res: Int) {
++        info.text = ctx.getString(res)
++        removeCallbacks(helpRun)
++        postDelayed(helpRun, 6000)
++    }
++
++    /** D-pad: переключение между «кнопки» (каждое направление — свой палец) и «джойстик» (один палец, диагонали). */
++    private fun toggleDpadMode() {
++        val s = sel
++        if (s == null || s.type != BindType.DPAD) {
++            Toast.makeText(ctx, R.string.ed_dpad_select, Toast.LENGTH_SHORT).show()
++            return
++        }
++        pushUndo(layout.snapshot())
++        s.dpadMode = if (s.dpadMode == 1) 0 else 1
++        Toast.makeText(ctx, if (s.dpadMode == 1) R.string.ed_dpad_stick else R.string.ed_dpad_buttons, Toast.LENGTH_SHORT).show()
++        updateInfo(); scheduleSave()
++    }
++
+     private fun pushUndo(snap: String) {
+         undo.addLast(snap)
+         while (undo.size > 80) undo.removeFirst()
+@@ -149,7 +183,8 @@ class LayoutEditorView(
+     private fun updateInfo() {
+         val b = sel
+         info.text = if (b == null) ctx.getString(if (listening) R.string.editor_listen_hint else R.string.editor_hint)
+-        else "#${b.id} ${b.type.name}  ${Codes.label(b.src)}  r=${"%.3f".format(b.r)}"
++        else "#${b.id} ${b.type.name}  ${Codes.label(b.src)}  r=${"%.3f".format(b.r)}" +
++            (if (b.type == BindType.DPAD) (if (b.dpadMode == 1) "  ✥ 1 палец" else "  ✥ кнопки") else "")
+         canvas.selectedId = b?.id ?: -1
+         canvas.refresh()
+     }
+@@ -363,6 +398,7 @@ class LayoutEditorView(
+ 
+     fun release() {
+         removeCallbacks(saveRun)
++        removeCallbacks(helpRun)
+         Capture.cancel()
+     }
+ }
+diff --git a/app/src/main/java/dev/vertiplay/overlay/OverlayController.kt b/app/src/main/java/dev/vertiplay/overlay/OverlayController.kt
+index 7f31dbe..2c27d37 100644
+--- a/app/src/main/java/dev/vertiplay/overlay/OverlayController.kt
++++ b/app/src/main/java/dev/vertiplay/overlay/OverlayController.kt
+@@ -61,9 +61,18 @@ class OverlayController(private val ctx: Context) {
+             pkg = ""; preset = null; manualCut = -1
+             return
+         }
++        if (p == ctx.packageName) {
++            // VertiPlay сам в фокусе (опция «применять разрешение к самому VertiPlay»): экран уже уменьшен, оверлеев игры нет
++            hideAll()
++            pkg = ""; preset = null; manualCut = -1
++            return
++        }
+         pkg = p
+         manualCut = -1
+-        st.lastGamePkg = p
++        if (st.lastGamePkg != p) {
++            st.lastGamePkg = p
++            if (st.applySelfResolution) ProfileSync.pushAll(ctx)
++        }
+         reloadPreset()
+         showAll()
+     }
+diff --git a/app/src/main/java/dev/vertiplay/overlay/QuickPanel.kt b/app/src/main/java/dev/vertiplay/overlay/QuickPanel.kt
+index 146d238..3319413 100644
+--- a/app/src/main/java/dev/vertiplay/overlay/QuickPanel.kt
++++ b/app/src/main/java/dev/vertiplay/overlay/QuickPanel.kt
+@@ -2,98 +2,38 @@ package dev.vertiplay.overlay
+ 
+ import android.content.Context
+ import android.graphics.PixelFormat
+-import android.os.Handler
+-import android.os.Looper
+ import android.view.ContextThemeWrapper
+ import android.view.Gravity
+ import android.view.LayoutInflater
+ import android.view.MotionEvent
+-import android.view.View
+ import android.view.WindowManager
+-import android.widget.SeekBar
+-import com.google.android.material.button.MaterialButton
+ import dev.vertiplay.R
+-import dev.vertiplay.data.JsonStore
+ import dev.vertiplay.data.Preset
+ import dev.vertiplay.data.Settings
+ import dev.vertiplay.databinding.OverlayQuickPanelBinding
+ import dev.vertiplay.service.Actions
+ import dev.vertiplay.service.DisplayUtil
+-import dev.vertiplay.service.ProfileSync
+ import dev.vertiplay.shizuku.ShizukuManager
+-import org.json.JSONObject
+ 
+ /**
+- * Быстрая панель: ползунок высоты экрана с живым применением (троттлинг), диалог отката 10 с,
+- * видимость, пресеты, пауза, правка раскладки, возврат в приложение, индикаторы, аварийный сброс.
++ * Быстрая панель поверх игры (плавающая кнопка → тап). Только управление маппингом:
++ * видимость кнопок, показ зон, пауза, правка раскладки, возврат в приложение, шторка/быстрые настройки,
++ * индикатор и аварийный сброс экрана.
++ *
++ * Настройки обрезки экрана (ползунок высоты, «−1 px / +1 px / Сброс / Сохранить») и ряд пресетов
++ * (в т.ч. кнопка «Вертикаль», которая только выбирала уже активный пресет) отсюда убраны:
++ * размер экрана задаётся в самом пресете в приложении VertiPlay.
+  */
+ class QuickPanel(private val ctx: Context, private val wm: WindowManager, private val ctl: OverlayController) {
+     private val themed = ContextThemeWrapper(ctx, R.style.Theme_VertiPlay_Overlay)
+     private val b = OverlayQuickPanelBinding.inflate(LayoutInflater.from(themed))
+     private val st = Settings.get(ctx)
+-    private val store = JsonStore.get(ctx)
+-    private val main = Handler(Looper.getMainLooper())
+     private var shown = false
+-    private var maxCut = 1200
+-    private var curCut = 0
+-    private var origCut = 0
+-    private var wantCut = -1
+-    private var applyScheduled = false
+-    private var confirmLeft = 0
+-    private var preset: Preset? = null
+ 
+     val isShown: Boolean get() = shown
+ 
+-    private val applyRun = Runnable {
+-        applyScheduled = false
+-        val v = wantCut
+-        if (v >= 0) {
+-            val comp = preset?.compDensity ?: false
+-            ShizukuManager.async { it.applyScreenCut(v, comp) }
+-        }
+-    }
+-
+-    private val confirmRun = object : Runnable {
+-        override fun run() {
+-            if (confirmLeft <= 0) return
+-            confirmLeft--
+-            if (confirmLeft == 0) {
+-                // откат на исходное значение
+-                b.rowConfirm.visibility = View.GONE
+-                setCut(origCut, fromUser = false)
+-                return
+-            }
+-            b.tvConfirm.text = ctx.getString(R.string.keep_size_q, confirmLeft)
+-            main.postDelayed(this, 1000)
+-        }
+-    }
+-
+     init {
+         b.btnPanelClose.setOnClickListener { hide() }
+-        b.sbHeight.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+-            override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+-                if (fromUser) setCut(p, true)
+-            }
+-            override fun onStartTrackingTouch(s: SeekBar?) {}
+-            override fun onStopTrackingTouch(s: SeekBar?) {}
+-        })
+-        b.btnHMinus.setOnClickListener { setCut(curCut - 1, true) }
+-        b.btnHPlus.setOnClickListener { setCut(curCut + 1, true) }
+-        b.btnHReset.setOnClickListener {
+-            val p = preset
+-            setCut(p?.effectiveCut ?: 0, true)
+-        }
+-        b.btnHSave.setOnClickListener {
+-            val p = preset
+-            if (p != null) {
+-                p.cutPx = curCut
+-                if (curCut > 0) p.screenEnabled = true
+-                store.save(p)
+-                ProfileSync.pushAll(ctx)
+-            }
+-            keepConfirmed()
+-        }
+-        b.btnConfirmKeep.setOnClickListener { keepConfirmed() }
+         b.swShowButtons.setOnCheckedChangeListener { _, checked ->
+             st.allHidden = !checked
+             ctl.refreshButtons()
+@@ -111,53 +51,13 @@ class QuickPanel(private val ctx: Context, private val wm: WindowManager, privat
+         b.btnQs.setOnClickListener { hide(); ShizukuManager.call("cmd statusbar expand-settings") { } }
+         b.btnPanelReset.setOnClickListener {
+             Actions.emergencyReset(ctx)
+-            curCut = 0; origCut = 0
+-            b.sbHeight.progress = 0
+-            updateLabel()
+-            b.rowConfirm.visibility = View.GONE
+-            confirmLeft = 0
++            ctl.manualCut = -1
+         }
+         b.root.setOnTouchListener { _, e ->
+             if (e.action == MotionEvent.ACTION_OUTSIDE) { hide(); true } else false
+         }
+     }
+ 
+-    private fun keepConfirmed() {
+-        confirmLeft = 0
+-        main.removeCallbacks(confirmRun)
+-        b.rowConfirm.visibility = View.GONE
+-        origCut = curCut
+-    }
+-
+-    /** Установить высоту обрезки (px). Живое применение не чаще порога троттлинга. */
+-    private fun setCut(v: Int, fromUser: Boolean) {
+-        val c = v.coerceIn(0, maxCut)
+-        if (fromUser && confirmLeft == 0 && c != curCut) {
+-            origCut = curCut
+-            confirmLeft = 10
+-            b.rowConfirm.visibility = View.VISIBLE
+-            b.tvConfirm.text = ctx.getString(R.string.keep_size_q, confirmLeft)
+-            main.removeCallbacks(confirmRun)
+-            main.postDelayed(confirmRun, 1000)
+-        }
+-        curCut = c
+-        if (b.sbHeight.progress != c) b.sbHeight.progress = c
+-        updateLabel()
+-        ctl.manualCut = c
+-        wantCut = c
+-        if (!applyScheduled) {
+-            applyScheduled = true
+-            main.postDelayed(applyRun, st.tuneThrottleMs.toLong())
+-        }
+-    }
+-
+-    private fun updateLabel() {
+-        val m = DisplayUtil.metrics(ctx)
+-        val pct = if (maxCut > 0) curCut * 100f / (maxCut * 2) else 0f
+-        val mm = curCut / m.ydpi * 25.4f
+-        b.tvHeightValue.text = ctx.getString(R.string.cut_fmt, curCut, mm, pct)
+-    }
+-
+     private fun updatePauseLabel() {
+         b.btnPause.text = ctx.getString(if (st.paused) R.string.resume else R.string.pause)
+     }
+@@ -166,34 +66,13 @@ class QuickPanel(private val ctx: Context, private val wm: WindowManager, privat
+         if (shown) b.tvIndicator.text = text
+     }
+ 
++    @Suppress("UNUSED_PARAMETER")
+     fun show(p: Preset?, pkgLabel: String) {
+         if (shown) return
+-        preset = p
+-        val portraitCut = p?.effectiveCut ?: 0
+-        curCut = if (ctl.manualCut >= 0) ctl.manualCut else portraitCut
+-        origCut = curCut
+         val size = DisplayUtil.size(ctx)
+-        val rotated = DisplayUtil.rotation(ctx) % 2 == 1
+-        // оценка физической высоты: текущая логическая + применённая обрезка
+-        val natH = if (rotated) size[0] else size[1]
+-        maxCut = ((natH + curCut) / 2).coerceAtLeast(100)
+-        b.sbHeight.max = maxCut
+-        b.sbHeight.progress = curCut
+         b.tvPanelTitle.text = pkgLabel
+         b.swShowButtons.isChecked = !st.allHidden
+-        updateLabel()
+         updatePauseLabel()
+-        fillPresets()
+-        b.rowConfirm.visibility = View.GONE
+-        confirmLeft = 0
+-        // уточнить физическую высоту через сервис
+-        ShizukuManager.async { s ->
+-            try {
+-                val o = JSONObject(s.getDisplayInfo())
+-                val ph = o.optInt("physH", 0)
+-                if (ph > 0) main.post { maxCut = ph / 2; b.sbHeight.max = maxCut; b.sbHeight.progress = curCut; updateLabel() }
+-            } catch (_: Throwable) { }
+-        }
+         val w = (size[0] - DisplayUtil.dp(ctx, 24f)).coerceAtMost(DisplayUtil.dp(ctx, 400f))
+         val lp = WindowManager.LayoutParams(
+             w, WindowManager.LayoutParams.WRAP_CONTENT,
+@@ -212,34 +91,8 @@ class QuickPanel(private val ctx: Context, private val wm: WindowManager, privat
+         }
+     }
+ 
+-    private fun fillPresets() {
+-        b.rowPresets.removeAllViews()
+-        val pkg = ctl.pkg
+-        val ap = store.profile(pkg)
+-        for (p in store.presets(pkg)) {
+-            val btn = MaterialButton(themed, null, if (p.id == ap.activePresetId) com.google.android.material.R.attr.materialButtonStyle else com.google.android.material.R.attr.materialButtonOutlinedStyle)
+-            btn.text = p.name
+-            btn.isAllCaps = false
+-            btn.setOnClickListener {
+-                Actions.selectPreset(ctx, p.id)
+-                hide()
+-            }
+-            b.rowPresets.addView(btn)
+-        }
+-    }
+-
+     fun hide() {
+         if (!shown) return
+-        main.removeCallbacks(applyRun)
+-        main.removeCallbacks(confirmRun)
+-        applyScheduled = false
+-        if (confirmLeft > 0) {
+-            // панель закрыта без подтверждения — откат
+-            confirmLeft = 0
+-            val v = origCut
+-            ctl.manualCut = v
+-            ShizukuManager.async { it.applyScreenCut(v, preset?.compDensity ?: false) }
+-        }
+         try { wm.removeView(b.root) } catch (_: Throwable) { }
+         shown = false
+     }
+diff --git a/app/src/main/java/dev/vertiplay/service/DisplayUtil.kt b/app/src/main/java/dev/vertiplay/service/DisplayUtil.kt
+index ff45c5a..8df7dbe 100644
+--- a/app/src/main/java/dev/vertiplay/service/DisplayUtil.kt
++++ b/app/src/main/java/dev/vertiplay/service/DisplayUtil.kt
+@@ -25,6 +25,20 @@ object DisplayUtil {
+         return intArrayOf(m.widthPixels, m.heightPixels)
+     }
+ 
++    /**
++     * Физическая высота экрана (портрет) без учёта текущего wm size. Если экран сейчас уменьшен (в т.ч. из-за опции
++     * «применять разрешение к самому VertiPlay»), спрашиваем сервис; без него — текущий размер.
++     */
++    fun physHeight(ctx: Context): Int {
++        val sz = size(ctx)
++        val cur = maxOf(sz[0], sz[1])
++        return try {
++            val s = dev.vertiplay.shizuku.ShizukuManager.service ?: return cur
++            val ph = org.json.JSONObject(s.displayInfo).optInt("physH", 0)
++            if (ph > 0) maxOf(ph, cur) else cur
++        } catch (_: Throwable) { cur }
++    }
++
+     fun refreshRate(ctx: Context): Float = try { display(ctx).refreshRate } catch (_: Throwable) { 60f }
+ 
+     fun dp(ctx: Context, v: Float): Int = (v * ctx.resources.displayMetrics.density + 0.5f).toInt()
+diff --git a/app/src/main/java/dev/vertiplay/service/ProfileSync.kt b/app/src/main/java/dev/vertiplay/service/ProfileSync.kt
+index 0c7d40d..4f12ba1 100644
+--- a/app/src/main/java/dev/vertiplay/service/ProfileSync.kt
++++ b/app/src/main/java/dev/vertiplay/service/ProfileSync.kt
+@@ -15,6 +15,7 @@ object ProfileSync {
+         val st = Settings.get(ctx)
+         val rot = DisplayUtil.rotation(ctx)
+         val arr = JSONArray()
++        var selfRule: Triple<String, dev.vertiplay.data.Preset, Boolean>? = null
+         for (ap in store.profiles().values.toList()) {
+             if (!ap.enabled) continue
+             val p = store.activePreset(ap, rot) ?: continue
+@@ -25,6 +26,20 @@ object ProfileSync {
+                     .put("mapper", p.mapperEnabled).put("shift", st.shiftTop)
+                     .put("preset", p.toJson())
+             )
++            if (st.applySelfResolution && ap.pkg == st.lastGamePkg && ap.pkg != ctx.packageName) selfRule = Triple(ap.pkg, p, st.shiftTop)
++        }
++        // Опция «применять разрешение к самому VertiPlay»: правило для нашего пакета повторяет размер экрана
++        // последней игры (без маппера), поэтому при переключении «игра → VertiPlay» экран не прыгает.
++        val sr = selfRule
++        if (sr != null) {
++            val p = sr.second
++            arr.put(
++                JSONObject()
++                    .put("pkg", ctx.packageName).put("cut", p.effectiveCut).put("landCut", p.landscapeCut)
++                    .put("comp", p.compDensity).put("dnd", false)
++                    .put("mapper", false).put("shift", sr.third)
++                    .put("preset", p.toJson())
++            )
+         }
+         return arr.toString()
+     }
+diff --git a/app/src/main/java/dev/vertiplay/ui/AppPresetsActivity.kt b/app/src/main/java/dev/vertiplay/ui/AppPresetsActivity.kt
+index bf713a4..f364bb8 100644
+--- a/app/src/main/java/dev/vertiplay/ui/AppPresetsActivity.kt
++++ b/app/src/main/java/dev/vertiplay/ui/AppPresetsActivity.kt
+@@ -116,8 +116,7 @@ class AppPresetsActivity : AppCompatActivity() {
+             et.setText(names[w])
+             AlertDialog.Builder(this).setTitle(R.string.preset_name).setView(et)
+                 .setPositiveButton(android.R.string.ok) { _, _ ->
+-                    val sz = DisplayUtil.size(this)
+-                    val p = Templates.create(ts[w], pkg, et.text.toString().ifBlank { names[w] }, maxOf(sz[0], sz[1]))
++                    val p = Templates.create(ts[w], pkg, et.text.toString().ifBlank { names[w] }, DisplayUtil.physHeight(this))
+                     store.save(p)
+                     val ap = store.profile(pkg)
+                     if (ap.activePresetId.isEmpty()) ap.activePresetId = p.id
+diff --git a/app/src/main/java/dev/vertiplay/ui/AppsFragment.kt b/app/src/main/java/dev/vertiplay/ui/AppsFragment.kt
+index 643b1f8..d00fe6f 100644
+--- a/app/src/main/java/dev/vertiplay/ui/AppsFragment.kt
++++ b/app/src/main/java/dev/vertiplay/ui/AppsFragment.kt
+@@ -171,8 +171,7 @@ class AppsFragment : Fragment() {
+         val ap = store.profile(e.pkg)
+         ap.enabled = on
+         if (on && store.presets(e.pkg).isEmpty()) {
+-            val sz = DisplayUtil.size(ctx)
+-            val p = Templates.create(Template.TACO, e.pkg, getString(R.string.preset_vertical), maxOf(sz[0], sz[1]))
++            val p = Templates.create(Template.TACO, e.pkg, getString(R.string.preset_vertical), DisplayUtil.physHeight(ctx))
+             p.orientation = 1
+             store.save(p)
+             ap.activePresetId = p.id
+diff --git a/app/src/main/java/dev/vertiplay/ui/GamepadTestFragment.kt b/app/src/main/java/dev/vertiplay/ui/GamepadTestFragment.kt
+index 07a7f7a..6a7c9f9 100644
+--- a/app/src/main/java/dev/vertiplay/ui/GamepadTestFragment.kt
++++ b/app/src/main/java/dev/vertiplay/ui/GamepadTestFragment.kt
+@@ -47,8 +47,12 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
+                 KeyEvent.ACTION_DOWN -> if (ev.repeatCount == 0) {
+                     andPressed.add(name); gotAndroid = true
+                     addLog("Android  $name ↓")
++                    androidPadName(keyCode)?.let { b.gtPadView.setDown(it, true) }
++                }
++                KeyEvent.ACTION_UP -> {
++                    andPressed.remove(name); addLog("Android  $name ↑")
++                    androidPadName(keyCode)?.let { b.gtPadView.setDown(it, false) }
+                 }
+-                KeyEvent.ACTION_UP -> { andPressed.remove(name); addLog("Android  $name ↑") }
+             }
+             render()
+             true
+@@ -60,6 +64,13 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
+                 val v = ev.getAxisValue(axis)
+                 if (Math.abs(v) > 0.05f) axes[label] = fmt(v) else axes.remove(label)
+             }
++            // визуальная схема (канал Android)
++            val pv = b.gtPadView
++            pv.setAxis("LX", ev.getAxisValue(MotionEvent.AXIS_X)); pv.setAxis("LY", ev.getAxisValue(MotionEvent.AXIS_Y))
++            pv.setAxis("RX", ev.getAxisValue(MotionEvent.AXIS_RX)); pv.setAxis("RY", ev.getAxisValue(MotionEvent.AXIS_RY))
++            pv.setAxis("LT", maxOf(ev.getAxisValue(MotionEvent.AXIS_LTRIGGER), ev.getAxisValue(MotionEvent.AXIS_BRAKE)))
++            pv.setAxis("RT", maxOf(ev.getAxisValue(MotionEvent.AXIS_RTRIGGER), ev.getAxisValue(MotionEvent.AXIS_GAS)))
++            pv.setAxis("HX", ev.getAxisValue(MotionEvent.AXIS_HAT_X)); pv.setAxis("HY", ev.getAxisValue(MotionEvent.AXIS_HAT_Y))
+             render()
+             true
+         }
+@@ -100,6 +111,7 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
+ 
+     private fun clearAll() {
+         rawPressed.clear(); andPressed.clear(); axes.clear(); log.clear()
++        _b?.gtPadView?.clear()
+         gotRaw = false; gotAndroid = false
+         render()
+     }
+@@ -124,12 +136,14 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
+                     if (v == 2) continue
+                     val n = Codes.keyName(code)
+                     if (v != 0) rawPressed.add(n) else rawPressed.remove(n)
++                    rawPadName(code)?.let { b.gtPadView.setDown(it, v != 0) }
+                     gotRaw = true
+                     addLog("VertiPlay  $n ${if (v != 0) "↓" else "↑"}")
+                 }
+                 3 -> {
+                     val n = Codes.axisName(code)
+                     gotRaw = true
++                    rawPadAxis(code)?.let { b.gtPadView.setAxis(it, if (code == Codes.ABS_HAT0X || code == Codes.ABS_HAT0Y) v.toFloat() else norm / 1000f) }
+                     if (code == Codes.ABS_HAT0X || code == Codes.ABS_HAT0Y) {
+                         if (v != 0) axes[n] = v.toString() else axes.remove(n)
+                     } else if (Math.abs(norm) > 60) {
+@@ -199,6 +213,37 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
+         bb.gtTvLog.text = if (log.isEmpty()) getString(R.string.gt_waiting) else log.joinToString("\n")
+     }
+ 
++    /** Код evdev → имя кнопки на схеме. */
++    private fun rawPadName(code: Int): String? = when (code) {
++        Codes.BTN_SOUTH -> "A"; Codes.BTN_EAST -> "B"; Codes.BTN_NORTH -> "X"; Codes.BTN_WEST -> "Y"
++        Codes.BTN_TL -> "LB"; Codes.BTN_TR -> "RB"; Codes.BTN_TL2 -> "LT"; Codes.BTN_TR2 -> "RT"
++        Codes.BTN_SELECT -> "SELECT"; Codes.BTN_START -> "START"; Codes.BTN_MODE -> "MODE"
++        Codes.BTN_THUMBL -> "L3"; Codes.BTN_THUMBR -> "R3"
++        Codes.BTN_DPAD_UP -> "UP"; Codes.BTN_DPAD_DOWN -> "DOWN"; Codes.BTN_DPAD_LEFT -> "LEFT"; Codes.BTN_DPAD_RIGHT -> "RIGHT"
++        else -> null
++    }
++
++    /** Ось evdev → имя оси на схеме (триггеры — 0..1, стики — −1..1, хат — −1/0/1). */
++    private fun rawPadAxis(code: Int): String? = when (code) {
++        Codes.ABS_X -> "LX"; Codes.ABS_Y -> "LY"; Codes.ABS_RX -> "RX"; Codes.ABS_RY -> "RY"
++        Codes.ABS_Z, Codes.ABS_BRAKE -> "LT"; Codes.ABS_RZ, Codes.ABS_GAS -> "RT"
++        Codes.ABS_HAT0X -> "HX"; Codes.ABS_HAT0Y -> "HY"
++        else -> null
++    }
++
++    private fun androidPadName(keyCode: Int): String? = when (keyCode) {
++        KeyEvent.KEYCODE_BUTTON_A -> "A"; KeyEvent.KEYCODE_BUTTON_B -> "B"
++        KeyEvent.KEYCODE_BUTTON_X -> "X"; KeyEvent.KEYCODE_BUTTON_Y -> "Y"
++        KeyEvent.KEYCODE_BUTTON_L1 -> "LB"; KeyEvent.KEYCODE_BUTTON_R1 -> "RB"
++        KeyEvent.KEYCODE_BUTTON_L2 -> "LT"; KeyEvent.KEYCODE_BUTTON_R2 -> "RT"
++        KeyEvent.KEYCODE_BUTTON_SELECT -> "SELECT"; KeyEvent.KEYCODE_BUTTON_START -> "START"
++        KeyEvent.KEYCODE_BUTTON_MODE -> "MODE"
++        KeyEvent.KEYCODE_BUTTON_THUMBL -> "L3"; KeyEvent.KEYCODE_BUTTON_THUMBR -> "R3"
++        KeyEvent.KEYCODE_DPAD_UP -> "UP"; KeyEvent.KEYCODE_DPAD_DOWN -> "DOWN"
++        KeyEvent.KEYCODE_DPAD_LEFT -> "LEFT"; KeyEvent.KEYCODE_DPAD_RIGHT -> "RIGHT"
++        else -> null
++    }
++
+     companion object {
+         private val AXES = listOf(
+             "LX" to MotionEvent.AXIS_X, "LY" to MotionEvent.AXIS_Y,
+diff --git a/app/src/main/java/dev/vertiplay/ui/GamepadView.kt b/app/src/main/java/dev/vertiplay/ui/GamepadView.kt
+new file mode 100644
+index 0000000..da6ac35
+--- /dev/null
++++ b/app/src/main/java/dev/vertiplay/ui/GamepadView.kt
+@@ -0,0 +1,191 @@
++package dev.vertiplay.ui
++
++import android.content.Context
++import android.graphics.Canvas
++import android.graphics.Color
++import android.graphics.Paint
++import android.graphics.RectF
++import android.util.AttributeSet
++import android.view.View
++import androidx.core.graphics.ColorUtils
++import com.google.android.material.color.MaterialColors
++import kotlin.math.abs
++import kotlin.math.min
++
++/**
++ * Схема геймпада для диагностики: нажатые кнопки подсвечиваются, стики показывают отклонение,
++ * триггеры — степень нажатия, крестовина — любое сочетание направлений (в т.ч. диагонали).
++ *
++ * Имена: кнопки A B X Y LB RB LT RT L3 R3 SELECT START MODE UP DOWN LEFT RIGHT;
++ * оси (−1..1): LX LY RX RY, триггеры LT RT (0..1), хат HX HY (−1/0/1).
++ */
++class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
++
++    private val down = HashSet<String>()
++    private val axis = HashMap<String, Float>()
++
++    private val dens = ctx.resources.displayMetrics.density
++    private val onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.GRAY)
++    private val primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.CYAN)
++
++    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        style = Paint.Style.STROKE
++        strokeWidth = 2f * dens
++        color = ColorUtils.setAlphaComponent(onSurface, 150)
++    }
++    private val fillOff = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        style = Paint.Style.FILL
++        color = ColorUtils.setAlphaComponent(onSurface, 28)
++    }
++    private val fillOn = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        style = Paint.Style.FILL
++        color = primary
++    }
++    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        textAlign = Paint.Align.CENTER
++        isFakeBoldText = true
++    }
++    private val rect = RectF()
++
++    fun setDown(name: String, on: Boolean) {
++        if (on) down.add(name) else down.remove(name)
++        invalidate()
++    }
++
++    fun setAxis(name: String, v: Float) {
++        if (abs(v) < 0.02f) axis.remove(name) else axis[name] = v
++        invalidate()
++    }
++
++    fun clear() {
++        down.clear(); axis.clear()
++        invalidate()
++    }
++
++    private fun on(n: String) = n in down
++    private fun ax(n: String) = axis[n] ?: 0f
++
++    private fun dpadOn(dir: String): Boolean = when (dir) {
++        "UP" -> on("UP") || ax("HY") < -0.5f
++        "DOWN" -> on("DOWN") || ax("HY") > 0.5f
++        "LEFT" -> on("LEFT") || ax("HX") < -0.5f
++        else -> on("RIGHT") || ax("HX") > 0.5f
++    }
++
++    override fun onMeasure(w: Int, h: Int) {
++        val width = MeasureSpec.getSize(w)
++        val hh = if (MeasureSpec.getMode(h) == MeasureSpec.EXACTLY) MeasureSpec.getSize(h) else (width * 0.52f).toInt()
++        setMeasuredDimension(width, hh)
++    }
++
++    override fun onDraw(c: Canvas) {
++        val w = width.toFloat()
++        val h = height.toFloat()
++        val u = min(w / 2f, h) // базовая единица масштаба
++        fun x(f: Float) = f * w
++        fun y(f: Float) = f * h
++
++        // корпус
++        rect.set(x(0.04f), y(0.14f), x(0.96f), y(0.96f))
++        c.drawRoundRect(rect, u * 0.35f, u * 0.35f, line)
++
++        // плечевые кнопки и триггеры
++        shoulder(c, "LB", x(0.10f), y(0.03f), x(0.36f), y(0.16f))
++        shoulder(c, "RB", x(0.64f), y(0.03f), x(0.90f), y(0.16f))
++        trigger(c, "LT", x(0.03f), y(0.18f), x(0.07f), y(0.55f))
++        trigger(c, "RT", x(0.93f), y(0.18f), x(0.97f), y(0.55f))
++
++        // стики
++        stick(c, "L3", "LX", "LY", x(0.24f), y(0.38f), u * 0.30f)
++        stick(c, "R3", "RX", "RY", x(0.62f), y(0.68f), u * 0.30f)
++
++        // крестовина
++        dpad(c, x(0.40f), y(0.68f), u * 0.30f)
++
++        // ABXY
++        val fr = u * 0.12f
++        round(c, "Y", x(0.80f), y(0.26f), fr, "Y")
++        round(c, "A", x(0.80f), y(0.60f), fr, "A")
++        round(c, "X", x(0.72f), y(0.43f), fr, "X")
++        round(c, "B", x(0.88f), y(0.43f), fr, "B")
++
++        // центральные
++        round(c, "SELECT", x(0.43f), y(0.36f), u * 0.07f, "")
++        round(c, "START", x(0.57f), y(0.36f), u * 0.07f, "")
++        round(c, "MODE", x(0.50f), y(0.26f), u * 0.09f, "")
++        label(c, "SEL", x(0.43f), y(0.36f) + u * 0.20f, u * 0.075f)
++        label(c, "START", x(0.57f), y(0.36f) + u * 0.20f, u * 0.075f)
++    }
++
++    private fun paintFor(pressed: Boolean) = if (pressed) fillOn else fillOff
++
++    private fun label(c: Canvas, s: String, cx: Float, cy: Float, size: Float, pressed: Boolean = false) {
++        if (s.isEmpty()) return
++        text.textSize = size
++        text.color = if (pressed) Color.BLACK else ColorUtils.setAlphaComponent(onSurface, 200)
++        c.drawText(s, cx, cy, text)
++    }
++
++    private fun round(c: Canvas, name: String, cx: Float, cy: Float, r: Float, caption: String) {
++        val p = on(name)
++        c.drawCircle(cx, cy, r, paintFor(p))
++        c.drawCircle(cx, cy, r, line)
++        label(c, caption, cx, cy + r * 0.35f, r * 1.0f, p)
++    }
++
++    private fun shoulder(c: Canvas, name: String, l: Float, t: Float, r: Float, b: Float) {
++        val p = on(name)
++        rect.set(l, t, r, b)
++        c.drawRoundRect(rect, (b - t) / 2f, (b - t) / 2f, paintFor(p))
++        c.drawRoundRect(rect, (b - t) / 2f, (b - t) / 2f, line)
++        label(c, name, (l + r) / 2f, (t + b) / 2f + (b - t) * 0.22f, (b - t) * 0.62f, p)
++    }
++
++    /** Триггер — вертикальная шкала: заливка пропорциональна нажатию. */
++    private fun trigger(c: Canvas, name: String, l: Float, t: Float, r: Float, b: Float) {
++        val v = if (on(name)) 1f else ax(name).coerceIn(0f, 1f)
++        rect.set(l, t, r, b)
++        c.drawRoundRect(rect, (r - l) / 2f, (r - l) / 2f, fillOff)
++        if (v > 0.02f) {
++            rect.set(l, b - (b - t) * v, r, b)
++            c.drawRoundRect(rect, (r - l) / 2f, (r - l) / 2f, fillOn)
++        }
++        rect.set(l, t, r, b)
++        c.drawRoundRect(rect, (r - l) / 2f, (r - l) / 2f, line)
++        label(c, name, (l + r) / 2f, t - 4f * dens, (r - l) * 0.9f)
++    }
++
++    private fun stick(c: Canvas, btn: String, nx: String, ny: String, cx: Float, cy: Float, r: Float) {
++        val p = on(btn)
++        c.drawCircle(cx, cy, r, fillOff)
++        c.drawCircle(cx, cy, r, line)
++        val dx = ax(nx).coerceIn(-1f, 1f)
++        val dy = ax(ny).coerceIn(-1f, 1f)
++        val kx = cx + dx * r * 0.55f
++        val ky = cy + dy * r * 0.55f
++        val moved = abs(dx) > 0.05f || abs(dy) > 0.05f
++        c.drawCircle(kx, ky, r * 0.5f, paintFor(p || moved))
++        c.drawCircle(kx, ky, r * 0.5f, line)
++        label(c, if (btn == "L3") "L" else "R", kx, ky + r * 0.17f, r * 0.5f, p || moved)
++    }
++
++    private fun dpad(c: Canvas, cx: Float, cy: Float, r: Float) {
++        val a = r * 0.36f // половина ширины «луча»
++        val dirs = arrayOf("UP", "DOWN", "LEFT", "RIGHT")
++        for (d in dirs) {
++            when (d) {
++                "UP" -> rect.set(cx - a, cy - r, cx + a, cy - a * 0.2f)
++                "DOWN" -> rect.set(cx - a, cy + a * 0.2f, cx + a, cy + r)
++                "LEFT" -> rect.set(cx - r, cy - a, cx - a * 0.2f, cy + a)
++                else -> rect.set(cx + a * 0.2f, cy - a, cx + r, cy + a)
++            }
++            val p = dpadOn(d)
++            c.drawRoundRect(rect, a * 0.4f, a * 0.4f, paintFor(p))
++            c.drawRoundRect(rect, a * 0.4f, a * 0.4f, line)
++            val s = when (d) { "UP" -> "▲"; "DOWN" -> "▼"; "LEFT" -> "◀"; else -> "▶" }
++            label(c, s, rect.centerX(), rect.centerY() + a * 0.35f, a * 0.9f, p)
++        }
++        // центр
++        c.drawCircle(cx, cy, a * 0.55f, fillOff)
++    }
++}
+diff --git a/app/src/main/java/dev/vertiplay/ui/PresetEditorActivity.kt b/app/src/main/java/dev/vertiplay/ui/PresetEditorActivity.kt
+index 2e34dae..ed53f86 100644
+--- a/app/src/main/java/dev/vertiplay/ui/PresetEditorActivity.kt
++++ b/app/src/main/java/dev/vertiplay/ui/PresetEditorActivity.kt
+@@ -371,6 +371,7 @@ class PresetEditorActivity : AppCompatActivity() {
+             vis(d.grpPos, t != BindType.DPAD && t != BindType.LAYER && t != BindType.SPECIAL)
+             vis(d.grpPos2, t == BindType.SWIPE || t == BindType.TAP)
+             vis(d.etDpad, t == BindType.DPAD)
++            vis(d.cbDpadStick, t == BindType.DPAD)
+             vis(d.etHz, t == BindType.TURBO)
+             vis(d.grpStick, stickLike)
+             vis(d.cbHold, t == BindType.STICK)
+@@ -389,6 +390,7 @@ class PresetEditorActivity : AppCompatActivity() {
+         d.etDead.setText(Ui.fmt(bd.dead, 2)); d.etSensx.setText(Ui.fmt(bd.sensX, 2)); d.etSensy.setText(Ui.fmt(bd.sensY, 2))
+         d.etAccel.setText(Ui.fmt(bd.accel, 2)); d.etThr.setText(Ui.fmt(bd.threshold, 2))
+         d.cbInvx.isChecked = bd.invX; d.cbInvy.isChecked = bd.invY; d.cbHold.isChecked = bd.hold; d.cbLoop.isChecked = bd.loop
++        d.cbDpadStick.isChecked = bd.dpadMode == 1
+         d.etMacro.setText(bd.macro)
+         Ui.spinner(this, d.spinCurve, Ui.arr(this, R.array.curve_entries), bd.curve)
+         Ui.spinner(this, d.spinLayerTarget, Ui.arr(this, R.array.layer_target_entries), bd.layerTarget)
+@@ -433,6 +435,7 @@ class PresetEditorActivity : AppCompatActivity() {
+                 bd.sensX = d.etSensx.float(bd.sensX); bd.sensY = d.etSensy.float(bd.sensY)
+                 bd.accel = d.etAccel.float(bd.accel); bd.threshold = d.etThr.float(bd.threshold).coerceIn(0.05f, 0.95f)
+                 bd.invX = d.cbInvx.isChecked; bd.invY = d.cbInvy.isChecked; bd.hold = d.cbHold.isChecked; bd.loop = d.cbLoop.isChecked
++                bd.dpadMode = if (d.cbDpadStick.isChecked) 1 else 0
+                 bd.macro = d.etMacro.text.toString()
+                 bd.curve = d.spinCurve.selectedItemPosition
+                 bd.layerTarget = d.spinLayerTarget.selectedItemPosition
+diff --git a/app/src/main/java/dev/vertiplay/ui/SettingsFragment.kt b/app/src/main/java/dev/vertiplay/ui/SettingsFragment.kt
+index 8cfd04e..6c6f1f2 100644
+--- a/app/src/main/java/dev/vertiplay/ui/SettingsFragment.kt
++++ b/app/src/main/java/dev/vertiplay/ui/SettingsFragment.kt
+@@ -70,6 +70,9 @@ class SettingsFragment : Fragment() {
+         b.swShiftTop.isChecked = st.shiftTop
+         b.swShiftTop.setOnCheckedChangeListener { _, on -> st.shiftTop = on; ProfileSync.pushAll(ctx) }
+ 
++        b.swApplySelf.isChecked = st.applySelfResolution
++        b.swApplySelf.setOnCheckedChangeListener { _, on -> st.applySelfResolution = on; ProfileSync.pushAll(ctx) }
++
+         Ui.seek(b.sbFloatSize, st.floatSizeDp - 32, { p, _ -> b.tvFloatSize.text = getString(R.string.float_size_fmt, 32 + p) }) {
+             st.floatSizeDp = 32 + b.sbFloatSize.progress; overlay()?.refreshWindows()
+         }
+diff --git a/app/src/main/java/dev/vertiplay/ui/VerticalWizardActivity.kt b/app/src/main/java/dev/vertiplay/ui/VerticalWizardActivity.kt
+index 8ec3bfc..cf27267 100644
+--- a/app/src/main/java/dev/vertiplay/ui/VerticalWizardActivity.kt
++++ b/app/src/main/java/dev/vertiplay/ui/VerticalWizardActivity.kt
+@@ -44,7 +44,7 @@ class VerticalWizardActivity : AppCompatActivity() {
+         val store = JsonStore.get(this)
+         val preset = presetId?.let { store.preset(it) }
+         b.phone.aspect = physW.toFloat() / physH
+-        b.phone.fraction = (preset?.cutPx ?: (physH * 0.12f).toInt()).toFloat() / physH
++        b.phone.fraction = (preset?.cutPx ?: (physH * dev.vertiplay.data.Templates.DEFAULT_CUT_FRACTION).toInt()).toFloat() / physH
+         b.phone.onChange = { update() }
+         b.btnFromMm.setOnClickListener {
+             val mm = b.etMm.text.toString().replace(',', '.').toFloatOrNull() ?: return@setOnClickListener
+@@ -78,7 +78,7 @@ class VerticalWizardActivity : AppCompatActivity() {
+ /** Контур телефона с перетаскиваемой линией «верх контроллера» (снизу вверх). */
+ class PhoneOutlineView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
+     var aspect = 0.45f
+-    var fraction = 0.12f
++    var fraction = dev.vertiplay.data.Templates.DEFAULT_CUT_FRACTION
+         set(v) { field = v.coerceIn(0f, 0.5f); invalidate() }
+     var onChange: (() -> Unit)? = null
+ 
+diff --git a/app/src/main/res/layout/activity_app_presets.xml b/app/src/main/res/layout/activity_app_presets.xml
+index c2283eb..3fa1ddd 100644
+--- a/app/src/main/res/layout/activity_app_presets.xml
++++ b/app/src/main/res/layout/activity_app_presets.xml
+@@ -29,7 +29,12 @@
+         style="@style/VpBigButton"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:text="@string/launch_game_active" />
++        android:text="@string/launch_game_active"
++        android:maxLines="2"
++        android:autoSizeTextType="uniform"
++        android:autoSizeMinTextSize="10sp"
++        android:autoSizeMaxTextSize="14sp"
++        android:autoSizeStepGranularity="1sp" />
+ 
+     <androidx.recyclerview.widget.RecyclerView
+         android:id="@+id/rv_presets"
+@@ -40,31 +45,48 @@
+     <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:orientation="horizontal">
++        android:orientation="horizontal"
++        android:gravity="center_vertical"
++        android:baselineAligned="false">
+ 
+         <com.google.android.material.button.MaterialButton
+             android:id="@+id/btn_add"
+             android:layout_width="0dp"
+-            android:layout_height="60dp"
++            android:layout_height="56dp"
+             android:layout_weight="1"
+-            android:text="@string/add_preset" />
++            android:text="@string/add_preset"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <com.google.android.material.button.MaterialButton
+             android:id="@+id/btn_import"
+             style="@style/Widget.Material3.Button.TonalButton"
+             android:layout_width="0dp"
+-            android:layout_height="60dp"
+-            android:layout_marginStart="6dp"
++            android:layout_height="56dp"
++            android:layout_marginStart="8dp"
+             android:layout_weight="1"
+-            android:text="@string/import_preset" />
++            android:text="@string/import_preset"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <com.google.android.material.button.MaterialButton
+             android:id="@+id/btn_export_all"
+             style="@style/Widget.Material3.Button.TonalButton"
+             android:layout_width="0dp"
+-            android:layout_height="60dp"
+-            android:layout_marginStart="6dp"
++            android:layout_height="56dp"
++            android:layout_marginStart="8dp"
+             android:layout_weight="1"
+-            android:text="@string/export_all" />
++            android:text="@string/export_all"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+     </LinearLayout>
+ </LinearLayout>
+diff --git a/app/src/main/res/layout/activity_log.xml b/app/src/main/res/layout/activity_log.xml
+index d488010..bbff59b 100644
+--- a/app/src/main/res/layout/activity_log.xml
++++ b/app/src/main/res/layout/activity_log.xml
+@@ -9,7 +9,9 @@
+     <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:orientation="horizontal">
++        android:orientation="horizontal"
++        android:gravity="center_vertical"
++        android:baselineAligned="false">
+ 
+         <EditText
+             android:id="@+id/et_filter"
+@@ -45,31 +47,48 @@
+     <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:orientation="horizontal">
++        android:orientation="horizontal"
++        android:gravity="center_vertical"
++        android:baselineAligned="false">
+ 
+         <com.google.android.material.button.MaterialButton
+             android:id="@+id/btn_export"
+             android:layout_width="0dp"
+             android:layout_height="56dp"
+             android:layout_weight="1"
+-            android:text="@string/export_log" />
++            android:text="@string/export_log"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <com.google.android.material.button.MaterialButton
+             android:id="@+id/btn_share"
+             style="@style/Widget.Material3.Button.TonalButton"
+             android:layout_width="0dp"
+             android:layout_height="56dp"
+-            android:layout_marginStart="6dp"
++            android:layout_marginStart="8dp"
+             android:layout_weight="1"
+-            android:text="@string/share" />
++            android:text="@string/share"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <com.google.android.material.button.MaterialButton
+             android:id="@+id/btn_clear"
+             style="@style/Widget.Material3.Button.TonalButton"
+             android:layout_width="0dp"
+             android:layout_height="56dp"
+-            android:layout_marginStart="6dp"
++            android:layout_marginStart="8dp"
+             android:layout_weight="1"
+-            android:text="@string/clear" />
++            android:text="@string/clear"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+     </LinearLayout>
+ </LinearLayout>
+diff --git a/app/src/main/res/layout/activity_preset_editor.xml b/app/src/main/res/layout/activity_preset_editor.xml
+index c9ac622..f6a7eb9 100644
+--- a/app/src/main/res/layout/activity_preset_editor.xml
++++ b/app/src/main/res/layout/activity_preset_editor.xml
+@@ -119,7 +119,9 @@
+                 <LinearLayout
+                     android:layout_width="match_parent"
+                     android:layout_height="wrap_content"
+-                    android:orientation="horizontal">
++                    android:orientation="horizontal"
++                    android:gravity="center_vertical"
++                    android:baselineAligned="false">
+ 
+                     <com.google.android.material.button.MaterialButton
+                         android:id="@+id/btn_cut_minus"
+@@ -127,16 +129,26 @@
+                         android:layout_width="0dp"
+                         android:layout_height="56dp"
+                         android:layout_weight="1"
+-                        android:text="@string/h_minus" />
++                        android:text="@string/h_minus"
++                        android:maxLines="2"
++                        android:autoSizeTextType="uniform"
++                        android:autoSizeMinTextSize="10sp"
++                        android:autoSizeMaxTextSize="14sp"
++                        android:autoSizeStepGranularity="1sp" />
+ 
+                     <com.google.android.material.button.MaterialButton
+                         android:id="@+id/btn_cut_plus"
+                         style="@style/Widget.Material3.Button.TonalButton"
+                         android:layout_width="0dp"
+                         android:layout_height="56dp"
+-                        android:layout_marginStart="6dp"
++                        android:layout_marginStart="8dp"
+                         android:layout_weight="1"
+-                        android:text="@string/h_plus" />
++                        android:text="@string/h_plus"
++                        android:maxLines="2"
++                        android:autoSizeTextType="uniform"
++                        android:autoSizeMinTextSize="10sp"
++                        android:autoSizeMaxTextSize="14sp"
++                        android:autoSizeStepGranularity="1sp" />
+ 
+                     <Spinner
+                         android:id="@+id/spin_units"
+@@ -175,7 +187,12 @@
+                     style="@style/VpBigButton"
+                     android:layout_width="match_parent"
+                     android:layout_height="wrap_content"
+-                    android:text="@string/preview_cut_btn" />
++                    android:text="@string/preview_cut_btn"
++                    android:maxLines="2"
++                    android:autoSizeTextType="uniform"
++                    android:autoSizeMinTextSize="10sp"
++                    android:autoSizeMaxTextSize="14sp"
++                    android:autoSizeStepGranularity="1sp" />
+ 
+                 <TextView
+                     style="@style/VpHint"
+@@ -188,7 +205,12 @@
+                     style="@style/VpBigButton"
+                     android:layout_width="match_parent"
+                     android:layout_height="wrap_content"
+-                    android:text="@string/pe_apply_test" />
++                    android:text="@string/pe_apply_test"
++                    android:maxLines="2"
++                    android:autoSizeTextType="uniform"
++                    android:autoSizeMinTextSize="10sp"
++                    android:autoSizeMaxTextSize="14sp"
++                    android:autoSizeStepGranularity="1sp" />
+ 
+                 <TextView
+                     style="@style/VpHint"
+@@ -201,7 +223,12 @@
+                     style="@style/Widget.Material3.Button.TonalButton"
+                     android:layout_width="match_parent"
+                     android:layout_height="56dp"
+-                    android:text="@string/open_vertical_wizard" />
++                    android:text="@string/open_vertical_wizard"
++                    android:maxLines="2"
++                    android:autoSizeTextType="uniform"
++                    android:autoSizeMinTextSize="10sp"
++                    android:autoSizeMaxTextSize="14sp"
++                    android:autoSizeStepGranularity="1sp" />
+ 
+                 </LinearLayout>
+             </LinearLayout>
+@@ -281,7 +308,12 @@
+                     style="@style/Widget.Material3.Button.TonalButton"
+                     android:layout_width="match_parent"
+                     android:layout_height="56dp"
+-                    android:text="@string/pe_gamepad_profile" />
++                    android:text="@string/pe_gamepad_profile"
++                    android:maxLines="2"
++                    android:autoSizeTextType="uniform"
++                    android:autoSizeMinTextSize="10sp"
++                    android:autoSizeMaxTextSize="14sp"
++                    android:autoSizeStepGranularity="1sp" />
+ 
+                 <TextView
+                     style="@style/VpTitle"
+@@ -303,7 +335,12 @@
+                         android:layout_width="0dp"
+                         android:layout_height="56dp"
+                         android:layout_weight="1"
+-                        android:text="@string/portrait" />
++                        android:text="@string/portrait"
++                        android:maxLines="2"
++                        android:autoSizeTextType="uniform"
++                        android:autoSizeMinTextSize="10sp"
++                        android:autoSizeMaxTextSize="14sp"
++                        android:autoSizeStepGranularity="1sp" />
+ 
+                     <com.google.android.material.button.MaterialButton
+                         android:id="@+id/tab_landscape"
+@@ -311,7 +348,12 @@
+                         android:layout_width="0dp"
+                         android:layout_height="56dp"
+                         android:layout_weight="1"
+-                        android:text="@string/landscape" />
++                        android:text="@string/landscape"
++                        android:maxLines="2"
++                        android:autoSizeTextType="uniform"
++                        android:autoSizeMinTextSize="10sp"
++                        android:autoSizeMaxTextSize="14sp"
++                        android:autoSizeStepGranularity="1sp" />
+                 </com.google.android.material.button.MaterialButtonToggleGroup>
+ 
+                 <androidx.recyclerview.widget.RecyclerView
+@@ -323,23 +365,35 @@
+                 <LinearLayout
+                     android:layout_width="match_parent"
+                     android:layout_height="wrap_content"
+-                    android:orientation="horizontal">
++                    android:orientation="horizontal"
++                    android:gravity="center_vertical"
++                    android:baselineAligned="false">
+ 
+                     <com.google.android.material.button.MaterialButton
+                         android:id="@+id/btn_add_binding"
+                         android:layout_width="0dp"
+                         android:layout_height="56dp"
+                         android:layout_weight="1"
+-                        android:text="@string/pe_add_binding" />
++                        android:text="@string/pe_add_binding"
++                        android:maxLines="2"
++                        android:autoSizeTextType="uniform"
++                        android:autoSizeMinTextSize="10sp"
++                        android:autoSizeMaxTextSize="14sp"
++                        android:autoSizeStepGranularity="1sp" />
+ 
+                     <com.google.android.material.button.MaterialButton
+                         android:id="@+id/btn_copy_layout"
+                         style="@style/Widget.Material3.Button.TonalButton"
+                         android:layout_width="0dp"
+                         android:layout_height="56dp"
+-                        android:layout_marginStart="6dp"
++                        android:layout_marginStart="8dp"
+                         android:layout_weight="1"
+-                        android:text="@string/pe_copy_layout" />
++                        android:text="@string/pe_copy_layout"
++                        android:maxLines="2"
++                        android:autoSizeTextType="uniform"
++                        android:autoSizeMinTextSize="10sp"
++                        android:autoSizeMaxTextSize="14sp"
++                        android:autoSizeStepGranularity="1sp" />
+                 </LinearLayout>
+ 
+                 <com.google.android.material.button.MaterialButton
+@@ -348,7 +402,12 @@
+                     android:layout_width="match_parent"
+                     android:layout_height="wrap_content"
+                     android:layout_marginTop="8dp"
+-                    android:text="@string/pe_edit_overlay" />
++                    android:text="@string/pe_edit_overlay"
++                    android:maxLines="2"
++                    android:autoSizeTextType="uniform"
++                    android:autoSizeMinTextSize="10sp"
++                    android:autoSizeMaxTextSize="14sp"
++                    android:autoSizeStepGranularity="1sp" />
+ 
+                 <TextView
+                     style="@style/VpHint"
+diff --git a/app/src/main/res/layout/activity_settings.xml b/app/src/main/res/layout/activity_settings.xml
+index b746137..5f3e2df 100644
+--- a/app/src/main/res/layout/activity_settings.xml
++++ b/app/src/main/res/layout/activity_settings.xml
+@@ -12,7 +12,8 @@
+         android:gravity="center_vertical"
+         android:orientation="horizontal"
+         android:paddingStart="4dp"
+-        android:paddingEnd="16dp">
++        android:paddingEnd="16dp"
++        android:baselineAligned="false">
+ 
+         <ImageButton
+             android:id="@+id/btn_back"
+diff --git a/app/src/main/res/layout/activity_vertical_wizard.xml b/app/src/main/res/layout/activity_vertical_wizard.xml
+index bd9b73f..cd67013 100644
+--- a/app/src/main/res/layout/activity_vertical_wizard.xml
++++ b/app/src/main/res/layout/activity_vertical_wizard.xml
+@@ -33,7 +33,9 @@
+     <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:orientation="horizontal">
++        android:orientation="horizontal"
++        android:gravity="center_vertical"
++        android:baselineAligned="false">
+ 
+         <EditText
+             android:id="@+id/et_mm"
+@@ -48,7 +50,7 @@
+             android:id="@+id/btn_from_mm"
+             style="@style/Widget.Material3.Button.TonalButton"
+             android:layout_width="wrap_content"
+-            android:layout_height="52dp"
++            android:layout_height="56dp"
+             android:text="@string/vw_from_mm" />
+     </LinearLayout>
+ 
+diff --git a/app/src/main/res/layout/activity_wizard.xml b/app/src/main/res/layout/activity_wizard.xml
+index 91a2399..23f992b 100644
+--- a/app/src/main/res/layout/activity_wizard.xml
++++ b/app/src/main/res/layout/activity_wizard.xml
+@@ -29,42 +29,72 @@
+             android:layout_width="match_parent"
+             android:layout_height="56dp"
+             android:layout_marginTop="8dp"
+-            android:text="@string/open_shizuku" />
++            android:text="@string/open_shizuku"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <com.google.android.material.button.MaterialButton
+             android:id="@+id/btn_perm_shizuku"
+             style="@style/Widget.Material3.Button.TonalButton"
+             android:layout_width="match_parent"
+             android:layout_height="56dp"
+-            android:text="@string/grant_shizuku" />
++            android:text="@string/grant_shizuku"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <com.google.android.material.button.MaterialButton
+             android:id="@+id/btn_perm_overlay"
+             style="@style/Widget.Material3.Button.TonalButton"
+             android:layout_width="match_parent"
+             android:layout_height="56dp"
+-            android:text="@string/grant_overlay" />
++            android:text="@string/grant_overlay"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <com.google.android.material.button.MaterialButton
+             android:id="@+id/btn_perm_notif"
+             style="@style/Widget.Material3.Button.TonalButton"
+             android:layout_width="match_parent"
+             android:layout_height="56dp"
+-            android:text="@string/grant_notif" />
++            android:text="@string/grant_notif"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <com.google.android.material.button.MaterialButton
+             android:id="@+id/btn_perm_battery"
+             style="@style/Widget.Material3.Button.TonalButton"
+             android:layout_width="match_parent"
+             android:layout_height="56dp"
+-            android:text="@string/grant_battery" />
++            android:text="@string/grant_battery"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <com.google.android.material.button.MaterialButton
+             android:id="@+id/btn_perm_via_shizuku"
+             style="@style/Widget.Material3.Button.OutlinedButton"
+             android:layout_width="match_parent"
+             android:layout_height="56dp"
+-            android:text="@string/grant_via_shizuku" />
++            android:text="@string/grant_via_shizuku"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <TextView
+             style="@style/VpTitle"
+@@ -84,7 +114,12 @@
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:layout_marginTop="8dp"
+-            android:text="@string/run_selftest" />
++            android:text="@string/run_selftest"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <TextView
+             style="@style/VpHint"
+diff --git a/app/src/main/res/layout/dialog_binding.xml b/app/src/main/res/layout/dialog_binding.xml
+index 30e405f..b62b4b7 100644
+--- a/app/src/main/res/layout/dialog_binding.xml
++++ b/app/src/main/res/layout/dialog_binding.xml
+@@ -34,7 +34,8 @@
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:gravity="center_vertical"
+-            android:orientation="horizontal">
++            android:orientation="horizontal"
++            android:baselineAligned="false">
+ 
+             <TextView
+                 android:id="@+id/tv_src1_name"
+@@ -51,9 +52,14 @@
+             <com.google.android.material.button.MaterialButton
+                 android:id="@+id/btn_cap1"
+                 style="@style/Widget.Material3.Button.TonalButton"
+-                android:layout_width="wrap_content"
++                android:layout_width="112dp"
+                 android:layout_height="48dp"
+-                android:text="@string/bd_capture" />
++                android:text="@string/bd_capture"
++                android:maxLines="1"
++                android:autoSizeTextType="uniform"
++                android:autoSizeMinTextSize="10sp"
++                android:autoSizeMaxTextSize="14sp"
++                android:autoSizeStepGranularity="1sp" />
+         </LinearLayout>
+ 
+         <LinearLayout
+@@ -61,7 +67,8 @@
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:gravity="center_vertical"
+-            android:orientation="horizontal">
++            android:orientation="horizontal"
++            android:baselineAligned="false">
+ 
+             <TextView
+                 android:id="@+id/tv_src2_name"
+@@ -78,9 +85,14 @@
+             <com.google.android.material.button.MaterialButton
+                 android:id="@+id/btn_cap2"
+                 style="@style/Widget.Material3.Button.TonalButton"
+-                android:layout_width="wrap_content"
++                android:layout_width="112dp"
+                 android:layout_height="48dp"
+-                android:text="@string/bd_capture" />
++                android:text="@string/bd_capture"
++                android:maxLines="1"
++                android:autoSizeTextType="uniform"
++                android:autoSizeMinTextSize="10sp"
++                android:autoSizeMaxTextSize="14sp"
++                android:autoSizeStepGranularity="1sp" />
+         </LinearLayout>
+ 
+         <LinearLayout
+@@ -88,7 +100,8 @@
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:gravity="center_vertical"
+-            android:orientation="horizontal">
++            android:orientation="horizontal"
++            android:baselineAligned="false">
+ 
+             <TextView
+                 android:id="@+id/tv_src3_name"
+@@ -105,9 +118,14 @@
+             <com.google.android.material.button.MaterialButton
+                 android:id="@+id/btn_cap3"
+                 style="@style/Widget.Material3.Button.TonalButton"
+-                android:layout_width="wrap_content"
++                android:layout_width="112dp"
+                 android:layout_height="48dp"
+-                android:text="@string/bd_capture" />
++                android:text="@string/bd_capture"
++                android:maxLines="1"
++                android:autoSizeTextType="uniform"
++                android:autoSizeMinTextSize="10sp"
++                android:autoSizeMaxTextSize="14sp"
++                android:autoSizeStepGranularity="1sp" />
+         </LinearLayout>
+ 
+         <LinearLayout
+@@ -115,7 +133,8 @@
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:gravity="center_vertical"
+-            android:orientation="horizontal">
++            android:orientation="horizontal"
++            android:baselineAligned="false">
+ 
+             <TextView
+                 android:id="@+id/tv_src4_name"
+@@ -132,16 +151,23 @@
+             <com.google.android.material.button.MaterialButton
+                 android:id="@+id/btn_cap4"
+                 style="@style/Widget.Material3.Button.TonalButton"
+-                android:layout_width="wrap_content"
++                android:layout_width="112dp"
+                 android:layout_height="48dp"
+-                android:text="@string/bd_capture" />
++                android:text="@string/bd_capture"
++                android:maxLines="1"
++                android:autoSizeTextType="uniform"
++                android:autoSizeMinTextSize="10sp"
++                android:autoSizeMaxTextSize="14sp"
++                android:autoSizeStepGranularity="1sp" />
+         </LinearLayout>
+ 
+         <LinearLayout
+             android:id="@+id/grp_pos"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+-            android:orientation="horizontal">
++            android:orientation="horizontal"
++            android:gravity="center_vertical"
++            android:baselineAligned="false">
+ 
+             <EditText
+                 android:id="@+id/et_x"
+@@ -175,7 +201,9 @@
+             android:id="@+id/grp_pos2"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+-            android:orientation="horizontal">
++            android:orientation="horizontal"
++            android:gravity="center_vertical"
++            android:baselineAligned="false">
+ 
+             <EditText
+                 android:id="@+id/et_x2"
+@@ -213,6 +241,13 @@
+             android:importantForAutofill="no"
+             android:inputType="text" />
+ 
++        <CheckBox
++            android:id="@+id/cb_dpad_stick"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:minHeight="48dp"
++            android:text="@string/bd_dpad_stick" />
++
+         <EditText
+             android:id="@+id/et_hz"
+             android:layout_width="match_parent"
+@@ -230,7 +265,9 @@
+             <LinearLayout
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+-                android:orientation="horizontal">
++                android:orientation="horizontal"
++                android:gravity="center_vertical"
++                android:baselineAligned="false">
+ 
+                 <EditText
+                     android:id="@+id/et_dead"
+@@ -277,7 +314,9 @@
+             <LinearLayout
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+-                android:orientation="horizontal">
++                android:orientation="horizontal"
++                android:gravity="center_vertical"
++                android:baselineAligned="false">
+ 
+                 <CheckBox
+                     android:id="@+id/cb_invx"
+@@ -389,7 +428,12 @@
+             android:id="@+id/btn_test"
+             style="@style/Widget.Material3.Button.TonalButton"
+             android:layout_width="match_parent"
+-            android:layout_height="52dp"
+-            android:text="@string/bd_test" />
++            android:layout_height="56dp"
++            android:text="@string/bd_test"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+     </LinearLayout>
+ </ScrollView>
+diff --git a/app/src/main/res/layout/fragment_apps.xml b/app/src/main/res/layout/fragment_apps.xml
+index 633e27f..890f0ab 100644
+--- a/app/src/main/res/layout/fragment_apps.xml
++++ b/app/src/main/res/layout/fragment_apps.xml
+@@ -9,7 +9,8 @@
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:gravity="center_vertical"
+-        android:orientation="horizontal">
++        android:orientation="horizontal"
++        android:baselineAligned="false">
+ 
+         <TextView
+             android:id="@+id/tv_apps_title"
+diff --git a/app/src/main/res/layout/fragment_dashboard.xml b/app/src/main/res/layout/fragment_dashboard.xml
+index 630ab77..2daac3e 100644
+--- a/app/src/main/res/layout/fragment_dashboard.xml
++++ b/app/src/main/res/layout/fragment_dashboard.xml
+@@ -14,7 +14,8 @@
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:gravity="center_vertical"
+-            android:orientation="horizontal">
++            android:orientation="horizontal"
++            android:baselineAligned="false">
+ 
+             <TextView
+                 style="@style/TextAppearance.Material3.HeadlineSmall"
+@@ -72,7 +73,12 @@
+                 style="@style/Widget.Material3.Button.TonalButton"
+                 android:layout_width="match_parent"
+                 android:layout_height="56dp"
+-                android:text="@string/emergency_reset" />
++                android:text="@string/emergency_reset"
++                android:maxLines="2"
++                android:autoSizeTextType="uniform"
++                android:autoSizeMinTextSize="10sp"
++                android:autoSizeMaxTextSize="14sp"
++                android:autoSizeStepGranularity="1sp" />
+         </LinearLayout>
+ 
+         <com.google.android.material.card.MaterialCardView
+@@ -152,10 +158,15 @@
+             android:id="@+id/btn_emergency"
+             style="@style/Widget.Material3.Button.OutlinedButton"
+             android:layout_width="match_parent"
+-            android:layout_height="64dp"
++            android:layout_height="56dp"
+             android:layout_marginTop="8dp"
+             android:text="@string/emergency_reset"
+-            android:textColor="@color/vp_bad" />
++            android:textColor="@color/vp_bad"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <TextView
+             android:id="@+id/tv_adb_hint"
+@@ -172,7 +183,12 @@
+             android:layout_width="match_parent"
+             android:layout_height="56dp"
+             android:layout_marginTop="12dp"
+-            android:text="@string/open_wizard" />
++            android:text="@string/open_wizard"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <TextView
+             style="@style/VpHint"
+diff --git a/app/src/main/res/layout/fragment_diagnostics.xml b/app/src/main/res/layout/fragment_diagnostics.xml
+index 820db91..966d555 100644
+--- a/app/src/main/res/layout/fragment_diagnostics.xml
++++ b/app/src/main/res/layout/fragment_diagnostics.xml
+@@ -41,7 +41,12 @@
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:layout_marginTop="8dp"
+-            android:text="@string/open_wizard" />
++            android:text="@string/open_wizard"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <com.google.android.material.button.MaterialButton
+             android:id="@+id/btn_pick_device"
+@@ -49,7 +54,12 @@
+             android:layout_width="match_parent"
+             android:layout_height="56dp"
+             android:layout_marginTop="6dp"
+-            android:text="@string/pick_device" />
++            android:text="@string/pick_device"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+ 
+         <com.google.android.material.materialswitch.MaterialSwitch
+             android:id="@+id/sw_monitor"
+@@ -74,7 +84,9 @@
+         <LinearLayout
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+-            android:orientation="horizontal">
++            android:orientation="horizontal"
++            android:gravity="center_vertical"
++            android:baselineAligned="false">
+ 
+             <com.google.android.material.button.MaterialButton
+                 android:id="@+id/btn_show_touches"
+@@ -82,16 +94,26 @@
+                 android:layout_width="0dp"
+                 android:layout_height="56dp"
+                 android:layout_weight="1"
+-                android:text="@string/show_touches" />
++                android:text="@string/show_touches"
++                android:maxLines="2"
++                android:autoSizeTextType="uniform"
++                android:autoSizeMinTextSize="10sp"
++                android:autoSizeMaxTextSize="14sp"
++                android:autoSizeStepGranularity="1sp" />
+ 
+             <com.google.android.material.button.MaterialButton
+                 android:id="@+id/btn_pointer_loc"
+                 style="@style/Widget.Material3.Button.TonalButton"
+                 android:layout_width="0dp"
+                 android:layout_height="56dp"
+-                android:layout_marginStart="6dp"
++                android:layout_marginStart="8dp"
+                 android:layout_weight="1"
+-                android:text="@string/pointer_location" />
++                android:text="@string/pointer_location"
++                android:maxLines="2"
++                android:autoSizeTextType="uniform"
++                android:autoSizeMinTextSize="10sp"
++                android:autoSizeMaxTextSize="14sp"
++                android:autoSizeStepGranularity="1sp" />
+         </LinearLayout>
+ 
+         <com.google.android.material.materialswitch.MaterialSwitch
+@@ -110,7 +132,9 @@
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:layout_marginTop="8dp"
+-            android:orientation="horizontal">
++            android:orientation="horizontal"
++            android:gravity="center_vertical"
++            android:baselineAligned="false">
+ 
+             <com.google.android.material.button.MaterialButton
+                 android:id="@+id/btn_logs"
+@@ -118,16 +142,26 @@
+                 android:layout_width="0dp"
+                 android:layout_height="56dp"
+                 android:layout_weight="1"
+-                android:text="@string/logs" />
++                android:text="@string/logs"
++                android:maxLines="2"
++                android:autoSizeTextType="uniform"
++                android:autoSizeMinTextSize="10sp"
++                android:autoSizeMaxTextSize="14sp"
++                android:autoSizeStepGranularity="1sp" />
+ 
+             <com.google.android.material.button.MaterialButton
+                 android:id="@+id/btn_report"
+                 style="@style/Widget.Material3.Button.TonalButton"
+                 android:layout_width="0dp"
+                 android:layout_height="56dp"
+-                android:layout_marginStart="6dp"
++                android:layout_marginStart="8dp"
+                 android:layout_weight="1"
+-                android:text="@string/report" />
++                android:text="@string/report"
++                android:maxLines="2"
++                android:autoSizeTextType="uniform"
++                android:autoSizeMinTextSize="10sp"
++                android:autoSizeMaxTextSize="14sp"
++                android:autoSizeStepGranularity="1sp" />
+         </LinearLayout>
+ 
+         <com.google.android.material.button.MaterialButton
+@@ -135,6 +169,11 @@
+             style="@style/Widget.Material3.Button.TextButton"
+             android:layout_width="match_parent"
+             android:layout_height="48dp"
+-            android:text="@string/reset_stats" />
++            android:text="@string/reset_stats"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+     </LinearLayout>
+ </ScrollView>
+diff --git a/app/src/main/res/layout/fragment_gamepad_test.xml b/app/src/main/res/layout/fragment_gamepad_test.xml
+index 35d7a99..b0c5ee4 100644
+--- a/app/src/main/res/layout/fragment_gamepad_test.xml
++++ b/app/src/main/res/layout/fragment_gamepad_test.xml
+@@ -66,6 +66,37 @@
+             </LinearLayout>
+         </com.google.android.material.card.MaterialCardView>
+ 
++        <com.google.android.material.card.MaterialCardView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="12dp">
++
++            <LinearLayout
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:orientation="vertical"
++                android:padding="14dp">
++
++                <TextView
++                    style="@style/TextAppearance.Material3.TitleMedium"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:text="@string/gt_visual_title" />
++
++                <TextView
++                    style="@style/VpHint"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:text="@string/gt_visual_hint" />
++
++                <dev.vertiplay.ui.GamepadView
++                    android:id="@+id/gt_pad_view"
++                    android:layout_width="match_parent"
++                    android:layout_height="240dp"
++                    android:layout_marginTop="8dp" />
++            </LinearLayout>
++        </com.google.android.material.card.MaterialCardView>
++
+         <com.google.android.material.card.MaterialCardView
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+@@ -121,6 +152,11 @@
+             android:layout_width="match_parent"
+             android:layout_height="56dp"
+             android:layout_marginTop="8dp"
+-            android:text="@string/gt_clear" />
++            android:text="@string/gt_clear"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+     </LinearLayout>
+ </ScrollView>
+diff --git a/app/src/main/res/layout/fragment_settings.xml b/app/src/main/res/layout/fragment_settings.xml
+index c7c1b51..2a5b8f6 100644
+--- a/app/src/main/res/layout/fragment_settings.xml
++++ b/app/src/main/res/layout/fragment_settings.xml
+@@ -169,6 +169,18 @@
+             android:layout_height="wrap_content"
+             android:text="@string/set_shift_top_hint" />
+ 
++        <com.google.android.material.materialswitch.MaterialSwitch
++            android:id="@+id/sw_apply_self"
++            android:layout_width="match_parent"
++            android:layout_height="56dp"
++            android:text="@string/set_apply_self" />
++
++        <TextView
++            style="@style/VpHint"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:text="@string/set_apply_self_hint" />
++
+         <com.google.android.material.materialswitch.MaterialSwitch
+             android:id="@+id/sw_awake"
+             android:layout_width="match_parent"
+@@ -207,7 +219,9 @@
+         <LinearLayout
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+-            android:orientation="horizontal">
++            android:orientation="horizontal"
++            android:gravity="center_vertical"
++            android:baselineAligned="false">
+ 
+             <com.google.android.material.button.MaterialButton
+                 android:id="@+id/btn_export"
+@@ -215,16 +229,26 @@
+                 android:layout_width="0dp"
+                 android:layout_height="56dp"
+                 android:layout_weight="1"
+-                android:text="@string/export_zip" />
++                android:text="@string/export_zip"
++                android:maxLines="2"
++                android:autoSizeTextType="uniform"
++                android:autoSizeMinTextSize="10sp"
++                android:autoSizeMaxTextSize="14sp"
++                android:autoSizeStepGranularity="1sp" />
+ 
+             <com.google.android.material.button.MaterialButton
+                 android:id="@+id/btn_import"
+                 style="@style/Widget.Material3.Button.TonalButton"
+                 android:layout_width="0dp"
+                 android:layout_height="56dp"
+-                android:layout_marginStart="6dp"
++                android:layout_marginStart="8dp"
+                 android:layout_weight="1"
+-                android:text="@string/import_zip" />
++                android:text="@string/import_zip"
++                android:maxLines="2"
++                android:autoSizeTextType="uniform"
++                android:autoSizeMinTextSize="10sp"
++                android:autoSizeMaxTextSize="14sp"
++                android:autoSizeStepGranularity="1sp" />
+         </LinearLayout>
+ 
+         <TextView
+@@ -239,6 +263,11 @@
+             style="@style/Widget.Material3.Button.TextButton"
+             android:layout_width="match_parent"
+             android:layout_height="56dp"
+-            android:text="@string/about" />
++            android:text="@string/about"
++            android:maxLines="2"
++            android:autoSizeTextType="uniform"
++            android:autoSizeMinTextSize="10sp"
++            android:autoSizeMaxTextSize="14sp"
++            android:autoSizeStepGranularity="1sp" />
+     </LinearLayout>
+ </ScrollView>
+diff --git a/app/src/main/res/layout/item_app.xml b/app/src/main/res/layout/item_app.xml
+index 3492090..f579991 100644
+--- a/app/src/main/res/layout/item_app.xml
++++ b/app/src/main/res/layout/item_app.xml
+@@ -6,7 +6,8 @@
+     android:gravity="center_vertical"
+     android:minHeight="64dp"
+     android:orientation="horizontal"
+-    android:padding="8dp">
++    android:padding="8dp"
++    android:baselineAligned="false">
+ 
+     <ImageView
+         android:id="@+id/iv_icon"
+@@ -47,11 +48,14 @@
+     <com.google.android.material.button.MaterialButton
+         android:id="@+id/btn_play"
+         style="@style/Widget.Material3.Button.TonalButton"
+-        android:layout_width="wrap_content"
+-        android:layout_height="44dp"
+-        android:layout_marginEnd="4dp"
++        android:layout_width="48dp"
++        android:layout_height="48dp"
++        android:layout_marginEnd="8dp"
+         android:contentDescription="@string/launch_game"
+-        android:minWidth="0dp"
++        android:insetLeft="0dp"
++        android:insetRight="0dp"
++        android:minWidth="48dp"
++        android:padding="0dp"
+         android:text="▶"
+         android:visibility="gone" />
+ 
+diff --git a/app/src/main/res/layout/item_binding.xml b/app/src/main/res/layout/item_binding.xml
+index 3b6d474..a58e4b0 100644
+--- a/app/src/main/res/layout/item_binding.xml
++++ b/app/src/main/res/layout/item_binding.xml
+@@ -6,7 +6,8 @@
+     android:gravity="center_vertical"
+     android:minHeight="56dp"
+     android:orientation="horizontal"
+-    android:padding="6dp">
++    android:padding="6dp"
++    android:baselineAligned="false">
+ 
+     <LinearLayout
+         android:layout_width="0dp"
+@@ -30,7 +31,11 @@
+     <com.google.android.material.button.MaterialButton
+         android:id="@+id/btn_del"
+         style="@style/Widget.Material3.Button.TextButton"
+-        android:layout_width="wrap_content"
++        android:layout_width="48dp"
+         android:layout_height="48dp"
++        android:insetLeft="0dp"
++        android:insetRight="0dp"
++        android:minWidth="48dp"
++        android:padding="0dp"
+         android:text="✕" />
+ </LinearLayout>
+diff --git a/app/src/main/res/layout/item_preset.xml b/app/src/main/res/layout/item_preset.xml
+index ab58eb5..0bf3e0e 100644
+--- a/app/src/main/res/layout/item_preset.xml
++++ b/app/src/main/res/layout/item_preset.xml
+@@ -6,7 +6,8 @@
+     android:gravity="center_vertical"
+     android:minHeight="64dp"
+     android:orientation="horizontal"
+-    android:padding="8dp">
++    android:padding="8dp"
++    android:baselineAligned="false">
+ 
+     <RadioButton
+         android:id="@+id/rb_active"
+@@ -36,15 +37,23 @@
+     <com.google.android.material.button.MaterialButton
+         android:id="@+id/btn_play"
+         style="@style/Widget.Material3.Button.TonalButton"
+-        android:layout_width="wrap_content"
++        android:layout_width="48dp"
+         android:layout_height="48dp"
++        android:insetLeft="0dp"
++        android:insetRight="0dp"
+         android:contentDescription="@string/launch_game"
++        android:minWidth="48dp"
++        android:padding="0dp"
+         android:text="▶" />
+ 
+     <com.google.android.material.button.MaterialButton
+         android:id="@+id/btn_menu"
+         style="@style/Widget.Material3.Button.TextButton"
+-        android:layout_width="wrap_content"
+-        android:layout_height="56dp"
++        android:layout_width="48dp"
++        android:layout_height="48dp"
++        android:insetLeft="0dp"
++        android:insetRight="0dp"
++        android:minWidth="48dp"
++        android:padding="0dp"
+         android:text="⋮" />
+ </LinearLayout>
+diff --git a/app/src/main/res/layout/overlay_quick_panel.xml b/app/src/main/res/layout/overlay_quick_panel.xml
+index decf57f..7fd34c8 100644
+--- a/app/src/main/res/layout/overlay_quick_panel.xml
++++ b/app/src/main/res/layout/overlay_quick_panel.xml
+@@ -20,7 +20,8 @@
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+                 android:gravity="center_vertical"
+-                android:orientation="horizontal">
++                android:orientation="horizontal"
++                android:baselineAligned="false">
+ 
+                 <TextView
+                     android:id="@+id/tv_panel_title"
+@@ -37,97 +38,18 @@
+                     android:text="@string/close" />
+             </LinearLayout>
+ 
+-            <TextView
+-                android:id="@+id/tv_height_value"
+-                android:layout_width="match_parent"
+-                android:layout_height="wrap_content"
+-                android:layout_marginTop="6dp"
+-                android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+-
+-            <SeekBar
+-                android:id="@+id/sb_height"
+-                android:layout_width="match_parent"
+-                android:layout_height="48dp" />
+-
+-            <LinearLayout
+-                android:layout_width="match_parent"
+-                android:layout_height="wrap_content"
+-                android:orientation="horizontal">
+-
+-                <com.google.android.material.button.MaterialButton
+-                    android:id="@+id/btn_h_minus"
+-                    style="@style/Widget.Material3.Button.TonalButton"
+-                    android:layout_width="0dp"
+-                    android:layout_height="52dp"
+-                    android:layout_weight="1"
+-                    android:insetLeft="0dp"
+-                    android:insetRight="0dp"
+-                    android:paddingHorizontal="4dp"
+-                    android:text="@string/h_minus" />
+-
+-                <com.google.android.material.button.MaterialButton
+-                    android:id="@+id/btn_h_plus"
+-                    style="@style/Widget.Material3.Button.TonalButton"
+-                    android:layout_width="0dp"
+-                    android:layout_height="52dp"
+-                    android:layout_marginStart="4dp"
+-                    android:layout_weight="1"
+-                    android:paddingHorizontal="4dp"
+-                    android:text="@string/h_plus" />
+-
+-                <com.google.android.material.button.MaterialButton
+-                    android:id="@+id/btn_h_reset"
+-                    style="@style/Widget.Material3.Button.TonalButton"
+-                    android:layout_width="0dp"
+-                    android:layout_height="52dp"
+-                    android:layout_marginStart="4dp"
+-                    android:layout_weight="1"
+-                    android:paddingHorizontal="4dp"
+-                    android:text="@string/h_reset" />
+-
+-                <com.google.android.material.button.MaterialButton
+-                    android:id="@+id/btn_h_save"
+-                    android:layout_width="0dp"
+-                    android:layout_height="52dp"
+-                    android:layout_marginStart="4dp"
+-                    android:layout_weight="1"
+-                    android:paddingHorizontal="4dp"
+-                    android:text="@string/h_save" />
+-            </LinearLayout>
+-
+-            <LinearLayout
+-                android:id="@+id/row_confirm"
+-                android:layout_width="match_parent"
+-                android:layout_height="wrap_content"
+-                android:layout_marginTop="6dp"
+-                android:gravity="center_vertical"
+-                android:orientation="horizontal"
+-                android:visibility="gone">
+-
+-                <TextView
+-                    android:id="@+id/tv_confirm"
+-                    android:layout_width="0dp"
+-                    android:layout_height="wrap_content"
+-                    android:layout_weight="1" />
+-
+-                <com.google.android.material.button.MaterialButton
+-                    android:id="@+id/btn_confirm_keep"
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="52dp"
+-                    android:text="@string/keep" />
+-            </LinearLayout>
+-
+             <LinearLayout
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="8dp"
+                 android:gravity="center_vertical"
+-                android:orientation="horizontal">
++                android:orientation="horizontal"
++                android:baselineAligned="false">
+ 
+                 <com.google.android.material.materialswitch.MaterialSwitch
+                     android:id="@+id/sw_show_buttons"
+                     android:layout_width="0dp"
+-                    android:layout_height="52dp"
++                    android:layout_height="56dp"
+                     android:layout_weight="1"
+                     android:text="@string/show_buttons" />
+ 
+@@ -135,44 +57,43 @@
+                     android:id="@+id/btn_show_zones"
+                     style="@style/Widget.Material3.Button.TonalButton"
+                     android:layout_width="wrap_content"
+-                    android:layout_height="52dp"
++                    android:layout_height="56dp"
+                     android:text="@string/show_zones" />
+             </LinearLayout>
+ 
+-            <HorizontalScrollView
+-                android:layout_width="match_parent"
+-                android:layout_height="wrap_content"
+-                android:layout_marginTop="6dp"
+-                android:scrollbars="none">
+-
+-                <LinearLayout
+-                    android:id="@+id/row_presets"
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content"
+-                    android:orientation="horizontal" />
+-            </HorizontalScrollView>
+-
+             <LinearLayout
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="6dp"
+-                android:orientation="horizontal">
++                android:orientation="horizontal"
++                android:gravity="center_vertical"
++                android:baselineAligned="false">
+ 
+                 <com.google.android.material.button.MaterialButton
+                     android:id="@+id/btn_pause"
+                     style="@style/Widget.Material3.Button.TonalButton"
+                     android:layout_width="0dp"
+                     android:layout_height="56dp"
+-                    android:layout_weight="1" />
++                    android:layout_weight="1"
++                    android:maxLines="2"
++                    android:autoSizeTextType="uniform"
++                    android:autoSizeMinTextSize="10sp"
++                    android:autoSizeMaxTextSize="14sp"
++                    android:autoSizeStepGranularity="1sp" />
+ 
+                 <com.google.android.material.button.MaterialButton
+                     android:id="@+id/btn_edit_layout"
+                     style="@style/Widget.Material3.Button.TonalButton"
+                     android:layout_width="0dp"
+                     android:layout_height="56dp"
+-                    android:layout_marginStart="6dp"
++                    android:layout_marginStart="8dp"
+                     android:layout_weight="1"
+-                    android:text="@string/edit_layout" />
++                    android:text="@string/edit_layout"
++                    android:maxLines="2"
++                    android:autoSizeTextType="uniform"
++                    android:autoSizeMinTextSize="10sp"
++                    android:autoSizeMaxTextSize="14sp"
++                    android:autoSizeStepGranularity="1sp" />
+             </LinearLayout>
+ 
+             <com.google.android.material.button.MaterialButton
+@@ -180,13 +101,20 @@
+                 android:layout_width="match_parent"
+                 android:layout_height="56dp"
+                 android:layout_marginTop="6dp"
+-                android:text="@string/back_to_app" />
++                android:text="@string/back_to_app"
++                android:maxLines="2"
++                android:autoSizeTextType="uniform"
++                android:autoSizeMinTextSize="10sp"
++                android:autoSizeMaxTextSize="14sp"
++                android:autoSizeStepGranularity="1sp" />
+ 
+             <LinearLayout
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="6dp"
+-                android:orientation="horizontal">
++                android:orientation="horizontal"
++                android:gravity="center_vertical"
++                android:baselineAligned="false">
+ 
+                 <com.google.android.material.button.MaterialButton
+                     android:id="@+id/btn_shade"
+@@ -194,16 +122,26 @@
+                     android:layout_width="0dp"
+                     android:layout_height="56dp"
+                     android:layout_weight="1"
+-                    android:text="@string/open_shade" />
++                    android:text="@string/open_shade"
++                    android:maxLines="2"
++                    android:autoSizeTextType="uniform"
++                    android:autoSizeMinTextSize="10sp"
++                    android:autoSizeMaxTextSize="14sp"
++                    android:autoSizeStepGranularity="1sp" />
+ 
+                 <com.google.android.material.button.MaterialButton
+                     android:id="@+id/btn_qs"
+                     style="@style/Widget.Material3.Button.TonalButton"
+                     android:layout_width="0dp"
+                     android:layout_height="56dp"
+-                    android:layout_marginStart="6dp"
++                    android:layout_marginStart="8dp"
+                     android:layout_weight="1"
+-                    android:text="@string/open_qs" />
++                    android:text="@string/open_qs"
++                    android:maxLines="2"
++                    android:autoSizeTextType="uniform"
++                    android:autoSizeMinTextSize="10sp"
++                    android:autoSizeMaxTextSize="14sp"
++                    android:autoSizeStepGranularity="1sp" />
+             </LinearLayout>
+ 
+             <TextView
+@@ -221,7 +159,12 @@
+                 android:layout_height="56dp"
+                 android:layout_marginTop="6dp"
+                 android:text="@string/emergency_reset"
+-                android:textColor="@color/vp_bad" />
++                android:textColor="@color/vp_bad"
++                android:maxLines="2"
++                android:autoSizeTextType="uniform"
++                android:autoSizeMinTextSize="10sp"
++                android:autoSizeMaxTextSize="14sp"
++                android:autoSizeStepGranularity="1sp" />
+         </LinearLayout>
+     </ScrollView>
+ </com.google.android.material.card.MaterialCardView>
+diff --git a/app/src/main/res/values-ru/arrays.xml b/app/src/main/res/values-ru/arrays.xml
+index c4b2fd5..4ada25b 100644
+--- a/app/src/main/res/values-ru/arrays.xml
++++ b/app/src/main/res/values-ru/arrays.xml
+@@ -89,7 +89,7 @@
+         <item>Пока удерживается, тапы повторяются с выбранной частотой (1–30 Гц).</item>
+         <item>Левый стик двигает палец вокруг центра в пределах радиуса; палец «ложится» в центр при отклонении.</item>
+         <item>Правый стик непрерывно свайпит; у границы зоны палец незаметно поднимается и ставится в центр.</item>
+-        <item>Хат или четыре кнопки, у каждого направления своя точка на экране.</item>
++        <item>Хат или четыре кнопки, у каждого направления своя точка на экране. Два направления одновременно (диагональ) работают: либо два пальца, либо — в режиме «один палец» — одно касание по диагонали.</item>
+         <item>Ось (триггер) с порогом срабатывания.</item>
+         <item>Фиксированный свайп из точки A в точку B за N мс.</item>
+         <item>Последовательность тапов, пауз и свайпов. Повторное нажатие — стоп.</item>
+diff --git a/app/src/main/res/values-ru/strings_vp3.xml b/app/src/main/res/values-ru/strings_vp3.xml
+new file mode 100644
+index 0000000..2b80132
+--- /dev/null
++++ b/app/src/main/res/values-ru/strings_vp3.xml
+@@ -0,0 +1,32 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <!-- D-pad -->
++    <string name="bd_dpad_stick">Один палец (джойстик): диагонали складываются в одно касание</string>
++
++    <!-- Настройки: разрешение для самого VertiPlay -->
++    <string name="set_apply_self">Применять разрешение к самому VertiPlay</string>
++    <string name="set_apply_self_hint">Включено: когда вы открываете VertiPlay после игры, экран остаётся уменьшенным так же, как в последней игре — интерфейс помещается над контроллером. Выключено: при открытии VertiPlay размер экрана возвращается к обычному.</string>
++
++    <!-- Диагностика геймпада -->
++    <string name="gt_visual_title">Визуальная проверка</string>
++    <string name="gt_visual_hint">Нажатые кнопки подсвечиваются, стики и триггеры показывают положение.</string>
++
++    <!-- Редактор раскладки поверх игры: подсказки к кнопкам панели (долгое нажатие) -->
++    <string name="ed_help_listen">🎮 Слушать геймпад. Включено: нажатая кнопка/стик/крестовина на геймпаде сразу появляется на экране (повторное нажатие выделяет уже созданную). Серая — выключено.</string>
++    <string name="ed_help_add">＋ Добавить кнопку вручную: открывает список типов (HOLD, TAP, STICK, DPAD…). Затем назначьте источник кнопкой 🔗.</string>
++    <string name="ed_help_learn">🔗 Назначить источник выбранной кнопке: нажмите «🔗», затем нужную кнопку/стик на геймпаде.</string>
++    <string name="ed_help_dup">⧉ Дублировать выбранную кнопку (копия сдвигается, источник сбрасывается — назначьте заново).</string>
++    <string name="ed_help_del">🗑 Удалить выбранную кнопку.</string>
++    <string name="ed_help_clear">🧹 Очистить всю раскладку (можно вернуть кнопкой ↶).</string>
++    <string name="ed_help_rminus">R− Уменьшить радиус выбранной кнопки (зону касания).</string>
++    <string name="ed_help_rplus">R+ Увеличить радиус выбранной кнопки (зону касания).</string>
++    <string name="ed_help_undo">↶ Отменить последнее действие.</string>
++    <string name="ed_help_redo">↷ Вернуть отменённое действие.</string>
++    <string name="ed_help_grid">▦ Показать/скрыть сетку для ровного выравнивания.</string>
++    <string name="ed_help_test">▶ Пробное нажатие: отправляет в игру тап в точку выбранной кнопки — проверить, что она попадает куда нужно.</string>
++    <string name="ed_help_done">✓ Сохранить и выйти из редактора.</string>
++    <string name="ed_help_dpad">✥ Режим D-pad (для выбранной крестовины): «кнопки» — каждое направление отдельным пальцем; «1 палец» — как джойстик, вверх+вправо = диагональ одним касанием.</string>
++    <string name="ed_dpad_select">Сначала выберите крестовину (DPAD) на экране</string>
++    <string name="ed_dpad_stick">D-pad: один палец (джойстик), диагонали работают</string>
++    <string name="ed_dpad_buttons">D-pad: кнопки, каждое направление — свой палец</string>
++</resources>
+diff --git a/app/src/main/res/values/arrays.xml b/app/src/main/res/values/arrays.xml
+index 2787502..a7c02cd 100644
+--- a/app/src/main/res/values/arrays.xml
++++ b/app/src/main/res/values/arrays.xml
+@@ -89,7 +89,7 @@
+         <item>While held, taps repeat at the chosen rate (1–30 Hz).</item>
+         <item>Left stick moves a finger around the center within the radius; the finger lands in the center on deflection.</item>
+         <item>Right stick swipes continuously; at the zone edge the finger is silently lifted and re-placed in the center.</item>
+-        <item>Hat or four buttons, each with its own screen point.</item>
++        <item>Hat or four buttons, each with its own screen point. Two directions at once (diagonal) work: either two fingers or, in "single finger" mode, one diagonal touch.</item>
+         <item>Axis (trigger) with an activation threshold.</item>
+         <item>A fixed swipe from point A to point B over N ms.</item>
+         <item>Sequence of taps, pauses and swipes. Press again to stop.</item>
+diff --git a/app/src/main/res/values/strings_vp3.xml b/app/src/main/res/values/strings_vp3.xml
+new file mode 100644
+index 0000000..3f74f8b
+--- /dev/null
++++ b/app/src/main/res/values/strings_vp3.xml
+@@ -0,0 +1,32 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <!-- D-pad -->
++    <string name="bd_dpad_stick">Single finger (joystick): diagonals are combined into one touch</string>
++
++    <!-- Settings: resolution for VertiPlay itself -->
++    <string name="set_apply_self">Apply the resolution to VertiPlay itself</string>
++    <string name="set_apply_self_hint">On: when you open VertiPlay after a game, the screen stays reduced exactly like in the last game, so the UI fits above the controller. Off: the screen size returns to normal when VertiPlay is opened.</string>
++
++    <!-- Gamepad diagnostics -->
++    <string name="gt_visual_title">Visual check</string>
++    <string name="gt_visual_hint">Pressed buttons light up, sticks and triggers show their position.</string>
++
++    <!-- On-game layout editor: toolbar help (long press) -->
++    <string name="ed_help_listen">🎮 Listen to the gamepad. On: any button/stick/d-pad you press on the gamepad instantly appears on screen (pressing again selects the existing one). Dimmed = off.</string>
++    <string name="ed_help_add">＋ Add a button manually: opens the type list (HOLD, TAP, STICK, DPAD…). Then assign a source with 🔗.</string>
++    <string name="ed_help_learn">🔗 Assign a source to the selected button: tap 🔗, then press the button/stick on the gamepad.</string>
++    <string name="ed_help_dup">⧉ Duplicate the selected button (the copy is offset and its source is cleared — assign it again).</string>
++    <string name="ed_help_del">🗑 Delete the selected button.</string>
++    <string name="ed_help_clear">🧹 Clear the whole layout (can be undone with ↶).</string>
++    <string name="ed_help_rminus">R− Make the selected button\'s radius (touch area) smaller.</string>
++    <string name="ed_help_rplus">R+ Make the selected button\'s radius (touch area) larger.</string>
++    <string name="ed_help_undo">↶ Undo the last action.</string>
++    <string name="ed_help_redo">↷ Redo the undone action.</string>
++    <string name="ed_help_grid">▦ Show/hide the alignment grid.</string>
++    <string name="ed_help_test">▶ Test press: sends a tap to the game at the selected button\'s point to check where it lands.</string>
++    <string name="ed_help_done">✓ Save and leave the editor.</string>
++    <string name="ed_help_dpad">✥ D-pad mode (for the selected d-pad): "buttons" — one finger per direction; "1 finger" — joystick-like, up+right = a diagonal with one touch.</string>
++    <string name="ed_dpad_select">Select a d-pad (DPAD) on screen first</string>
++    <string name="ed_dpad_stick">D-pad: single finger (joystick), diagonals work</string>
++    <string name="ed_dpad_buttons">D-pad: buttons, one finger per direction</string>
++</resources>
