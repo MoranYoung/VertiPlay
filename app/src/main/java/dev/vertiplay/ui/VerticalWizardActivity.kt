@@ -22,7 +22,7 @@ import kotlin.math.hypot
  * Мастер «Настройка вертикали»: контур телефона, пользователь двигает линию «верх контроллера» —
  * считаются px, % и мм (по физическому DPI) и предлагается пресет.
  */
-class VerticalWizardActivity : AppCompatActivity() {
+class VerticalWizardActivity : PadActivity() {
     private lateinit var b: ActivityVerticalWizardBinding
     private var physW = 1080
     private var physH = 2400

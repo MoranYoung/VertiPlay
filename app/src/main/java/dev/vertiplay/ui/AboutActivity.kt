@@ -6,7 +6,7 @@ import dev.vertiplay.BuildConfig
 import dev.vertiplay.R
 import dev.vertiplay.databinding.ActivityAboutBinding
 
-class AboutActivity : AppCompatActivity() {
+class AboutActivity : PadActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val b = ActivityAboutBinding.inflate(layoutInflater)

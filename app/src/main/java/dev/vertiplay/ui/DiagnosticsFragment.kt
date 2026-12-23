@@ -24,7 +24,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Экран «Диагностика» (раздел 9). */
-class DiagnosticsFragment : Fragment(), ShizukuManager.Listener {
+class DiagnosticsFragment : Fragment(), ShizukuManager.Listener, PadScreen {
     private var _b: FragmentDiagnosticsBinding? = null
     private val b get() = _b!!
     private val main = Handler(Looper.getMainLooper())
@@ -41,6 +41,9 @@ class DiagnosticsFragment : Fragment(), ShizukuManager.Listener {
             main.postDelayed(this, 1500)
         }
     }
+
+    override fun padPrimaryLabel(): Int = R.string.pad_act_selftest
+    override fun onPadPrimary(): Boolean { _b?.btnSelftest?.performClick(); return _b != null }
 
     override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View {
         _b = FragmentDiagnosticsBinding.inflate(i, c, false)

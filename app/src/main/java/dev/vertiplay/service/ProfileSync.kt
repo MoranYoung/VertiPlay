@@ -31,7 +31,19 @@ object ProfileSync {
         // Опция «применять разрешение к самому VertiPlay»: правило для нашего пакета повторяет размер экрана
         // последней игры (без маппера), поэтому при переключении «игра → VertiPlay» экран не прыгает.
         val sr = selfRule
-        if (sr != null) {
+        if (st.applySelfResolution && st.selfCutMode == 1) {
+            // Своя обрезка VertiPlay: доля физической высоты (по умолчанию 37 %), не зависит от пресетов игр
+            val cut = (DisplayUtil.physHeight(ctx) * st.selfCutPermille / 1000f).toInt()
+            val p = dev.vertiplay.data.Preset(dev.vertiplay.data.Preset.newId(), ctx.packageName, "VertiPlay")
+            p.screenEnabled = cut > 0; p.mapperEnabled = false; p.cutPx = cut
+            arr.put(
+                JSONObject()
+                    .put("pkg", ctx.packageName).put("cut", p.effectiveCut).put("landCut", false)
+                    .put("comp", false).put("dnd", false)
+                    .put("mapper", false).put("shift", st.shiftTop)
+                    .put("preset", p.toJson())
+            )
+        } else if (sr != null) {
             val p = sr.second
             arr.put(
                 JSONObject()

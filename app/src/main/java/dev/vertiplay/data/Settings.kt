@@ -22,6 +22,18 @@ class Settings private constructor(ctx: Context) {
     var shiftTop: Boolean get() = b("shift_top", true); set(v) = pb("shift_top", v)
     /** Применять размер экрана последней игры и к самому VertiPlay (интерфейс помещается над контроллером). */
     var applySelfResolution: Boolean get() = b("apply_self_res", false); set(v) = pb("apply_self_res", v)
+    /** Обрезка самого VertiPlay: 0 — как в пресете последней игры, 1 — своя (selfCutPermille). */
+    var selfCutMode: Int get() = i("self_cut_mode", 0); set(v) = pi("self_cut_mode", v)
+    /** Своя обрезка VertiPlay в десятых долях процента физической высоты (по умолчанию 37 % = 370, как в пресетах). */
+    var selfCutPermille: Int get() = i("self_cut_permille", DEFAULT_SELF_CUT_PERMILLE); set(v) = pi("self_cut_permille", v.coerceIn(0, 500))
+
+    /** Быстрая панель поверх игры: 0 — авто (сверху, если экран не обрезан), 1 — сверху, 2 — по центру, 3 — снизу. */
+    var panelPos: Int get() = i("panel_pos", 0); set(v) = pi("panel_pos", v)
+    /** Смещение панели от края (для «по центру» — вверх от центра), % высоты экрана. */
+    var panelOffsetPct: Int get() = i("panel_offset", 3); set(v) = pi("panel_offset", v.coerceIn(0, 45))
+    /** Ширина панели, % от максимальной (400 dp или ширина экрана). */
+    var panelWidthPct: Int get() = i("panel_width", 100); set(v) = pi("panel_width", v.coerceIn(60, 100))
+
     var floatSizeDp: Int get() = i("float_size", 48); set(v) = pi("float_size", v)
     var floatAlpha: Int get() = i("float_alpha", 70); set(v) = pi("float_alpha", v)
     var visMode: Int get() = i("vis_mode", Vis.OUTLINE); set(v) = pi("vis_mode", v)
@@ -93,6 +105,9 @@ class Settings private constructor(ctx: Context) {
     }
 
     companion object {
+        /** 37 % = значение по умолчанию из пресетов (Templates.DEFAULT_CUT_FRACTION). */
+        const val DEFAULT_SELF_CUT_PERMILLE = 370
+
         @Volatile private var inst: Settings? = null
         fun get(ctx: Context): Settings =
             inst ?: synchronized(this) { inst ?: Settings(ctx).also { inst = it } }

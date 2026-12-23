@@ -15,6 +15,11 @@ import kotlin.math.min
 /**
  * Схема геймпада для диагностики: нажатые кнопки подсвечиваются, стики показывают отклонение,
  * триггеры — степень нажатия, крестовина — любое сочетание направлений (в т.ч. диагонали).
+ * Сверху по центру — индикатор заряда (если геймпад его сообщает).
+ *
+ * Рисуем в «виртуальной» сетке 100 × 62 и масштабируем её целиком (одинаково по обеим осям) —
+ * поэтому элементы не наезжают друг на друга при любой ширине экрана. Расстановка рассчитана с зазорами:
+ * левый стик / крестовина / правый стик / ABXY / центральные кнопки не пересекаются.
  *
  * Имена: кнопки A B X Y LB RB LT RT L3 R3 SELECT START MODE UP DOWN LEFT RIGHT;
  * оси (−1..1): LX LY RX RY, триггеры LT RT (0..1), хат HX HY (−1/0/1).
@@ -23,6 +28,8 @@ class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
 
     private val down = HashSet<String>()
     private val axis = HashMap<String, Float>()
+    private var batteryPct = -1
+    private var charging = false
 
     private val dens = ctx.resources.displayMetrics.density
     private val onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.GRAY)
@@ -30,7 +37,6 @@ class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
 
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 2f * dens
         color = ColorUtils.setAlphaComponent(onSurface, 150)
     }
     private val fillOff = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -57,6 +63,13 @@ class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
         invalidate()
     }
 
+    /** percent < 0 — уровень неизвестен (индикатор не рисуется). */
+    fun setBattery(percent: Int, isCharging: Boolean) {
+        if (percent == batteryPct && isCharging == charging) return
+        batteryPct = percent; charging = isCharging
+        invalidate()
+    }
+
     fun clear() {
         down.clear(); axis.clear()
         invalidate()
@@ -74,63 +87,68 @@ class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
 
     override fun onMeasure(w: Int, h: Int) {
         val width = MeasureSpec.getSize(w)
-        val hh = if (MeasureSpec.getMode(h) == MeasureSpec.EXACTLY) MeasureSpec.getSize(h) else (width * 0.52f).toInt()
+        val hh = if (MeasureSpec.getMode(h) == MeasureSpec.EXACTLY) MeasureSpec.getSize(h) else (width * VH / VW).toInt()
         setMeasuredDimension(width, hh)
     }
 
     override fun onDraw(c: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val u = min(w / 2f, h) // базовая единица масштаба
-        fun x(f: Float) = f * w
-        fun y(f: Float) = f * h
+        val s = min(width / VW, height / VH)
+        if (s <= 0f) return
+        c.save()
+        c.translate((width - VW * s) / 2f, (height - VH * s) / 2f)
+        c.scale(s, s)
+        line.strokeWidth = 1.4f * dens / s
 
         // корпус
-        rect.set(x(0.04f), y(0.14f), x(0.96f), y(0.96f))
-        c.drawRoundRect(rect, u * 0.35f, u * 0.35f, line)
+        rect.set(8f, 10f, 92f, 60f)
+        c.drawRoundRect(rect, 14f, 14f, line)
 
         // плечевые кнопки и триггеры
-        shoulder(c, "LB", x(0.10f), y(0.03f), x(0.36f), y(0.16f))
-        shoulder(c, "RB", x(0.64f), y(0.03f), x(0.90f), y(0.16f))
-        trigger(c, "LT", x(0.03f), y(0.18f), x(0.07f), y(0.55f))
-        trigger(c, "RT", x(0.93f), y(0.18f), x(0.97f), y(0.55f))
+        shoulder(c, "LB", 12f, 1f, 36f, 9f)
+        shoulder(c, "RB", 64f, 1f, 88f, 9f)
+        trigger(c, "LT", 2f, 15f, 5.6f, 41f)
+        trigger(c, "RT", 94.4f, 15f, 98f, 41f)
 
         // стики
-        stick(c, "L3", "LX", "LY", x(0.24f), y(0.38f), u * 0.30f)
-        stick(c, "R3", "RX", "RY", x(0.62f), y(0.68f), u * 0.30f)
+        stick(c, "L3", "LX", "LY", 23f, 24f, 10f)
+        stick(c, "R3", "RX", "RY", 62f, 45f, 10f)
 
         // крестовина
-        dpad(c, x(0.40f), y(0.68f), u * 0.30f)
+        dpad(c, 37f, 45f, 9f)
 
-        // ABXY
-        val fr = u * 0.12f
-        round(c, "Y", x(0.80f), y(0.26f), fr, "Y")
-        round(c, "A", x(0.80f), y(0.60f), fr, "A")
-        round(c, "X", x(0.72f), y(0.43f), fr, "X")
-        round(c, "B", x(0.88f), y(0.43f), fr, "B")
+        // ABXY (ромб)
+        round(c, "Y", 77f, 18f, 4.8f, "Y")
+        round(c, "A", 77f, 34f, 4.8f, "A")
+        round(c, "X", 69f, 26f, 4.8f, "X")
+        round(c, "B", 85f, 26f, 4.8f, "B")
 
-        // центральные
-        round(c, "SELECT", x(0.43f), y(0.36f), u * 0.07f, "")
-        round(c, "START", x(0.57f), y(0.36f), u * 0.07f, "")
-        round(c, "MODE", x(0.50f), y(0.26f), u * 0.09f, "")
-        label(c, "SEL", x(0.43f), y(0.36f) + u * 0.20f, u * 0.075f)
-        label(c, "START", x(0.57f), y(0.36f) + u * 0.20f, u * 0.075f)
+        // центральные кнопки
+        round(c, "SELECT", 43.5f, 22f, 3f, "")
+        round(c, "START", 56.5f, 22f, 3f, "")
+        round(c, "MODE", 50f, 15f, 3.4f, "")
+        label(c, "SEL", 43.5f, 28.4f, 2.7f)
+        label(c, "START", 56.5f, 28.4f, 2.7f)
+
+        battery(c)
+        c.restore()
     }
 
     private fun paintFor(pressed: Boolean) = if (pressed) fillOn else fillOff
 
+    /** Подпись, выровненная по центру (cx, cy) независимо от шрифта. */
     private fun label(c: Canvas, s: String, cx: Float, cy: Float, size: Float, pressed: Boolean = false) {
         if (s.isEmpty()) return
         text.textSize = size
-        text.color = if (pressed) Color.BLACK else ColorUtils.setAlphaComponent(onSurface, 200)
-        c.drawText(s, cx, cy, text)
+        text.color = if (pressed) Color.BLACK else ColorUtils.setAlphaComponent(onSurface, 210)
+        val fm = text.fontMetrics
+        c.drawText(s, cx, cy - (fm.ascent + fm.descent) / 2f, text)
     }
 
     private fun round(c: Canvas, name: String, cx: Float, cy: Float, r: Float, caption: String) {
         val p = on(name)
         c.drawCircle(cx, cy, r, paintFor(p))
         c.drawCircle(cx, cy, r, line)
-        label(c, caption, cx, cy + r * 0.35f, r * 1.0f, p)
+        label(c, caption, cx, cy, r * 1.15f, p)
     }
 
     private fun shoulder(c: Canvas, name: String, l: Float, t: Float, r: Float, b: Float) {
@@ -138,21 +156,22 @@ class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
         rect.set(l, t, r, b)
         c.drawRoundRect(rect, (b - t) / 2f, (b - t) / 2f, paintFor(p))
         c.drawRoundRect(rect, (b - t) / 2f, (b - t) / 2f, line)
-        label(c, name, (l + r) / 2f, (t + b) / 2f + (b - t) * 0.22f, (b - t) * 0.62f, p)
+        label(c, name, (l + r) / 2f, (t + b) / 2f, (b - t) * 0.55f, p)
     }
 
-    /** Триггер — вертикальная шкала: заливка пропорциональна нажатию. */
+    /** Триггер — вертикальная шкала: заливка пропорциональна нажатию; подпись над шкалой. */
     private fun trigger(c: Canvas, name: String, l: Float, t: Float, r: Float, b: Float) {
         val v = if (on(name)) 1f else ax(name).coerceIn(0f, 1f)
+        val rad = (r - l) / 2f
         rect.set(l, t, r, b)
-        c.drawRoundRect(rect, (r - l) / 2f, (r - l) / 2f, fillOff)
+        c.drawRoundRect(rect, rad, rad, fillOff)
         if (v > 0.02f) {
             rect.set(l, b - (b - t) * v, r, b)
-            c.drawRoundRect(rect, (r - l) / 2f, (r - l) / 2f, fillOn)
+            c.drawRoundRect(rect, rad, rad, fillOn)
         }
         rect.set(l, t, r, b)
-        c.drawRoundRect(rect, (r - l) / 2f, (r - l) / 2f, line)
-        label(c, name, (l + r) / 2f, t - 4f * dens, (r - l) * 0.9f)
+        c.drawRoundRect(rect, rad, rad, line)
+        label(c, name, (l + r) / 2f, t - 2.6f, 2.8f)
     }
 
     private fun stick(c: Canvas, btn: String, nx: String, ny: String, cx: Float, cy: Float, r: Float) {
@@ -161,31 +180,65 @@ class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
         c.drawCircle(cx, cy, r, line)
         val dx = ax(nx).coerceIn(-1f, 1f)
         val dy = ax(ny).coerceIn(-1f, 1f)
-        val kx = cx + dx * r * 0.55f
-        val ky = cy + dy * r * 0.55f
+        val kx = cx + dx * r * 0.45f
+        val ky = cy + dy * r * 0.45f
         val moved = abs(dx) > 0.05f || abs(dy) > 0.05f
         c.drawCircle(kx, ky, r * 0.5f, paintFor(p || moved))
         c.drawCircle(kx, ky, r * 0.5f, line)
-        label(c, if (btn == "L3") "L" else "R", kx, ky + r * 0.17f, r * 0.5f, p || moved)
+        label(c, if (btn == "L3") "L" else "R", kx, ky, r * 0.5f, p || moved)
     }
 
+    /** Крестовина: четыре независимых «луча» вокруг центрального квадрата — лучи не пересекаются. */
     private fun dpad(c: Canvas, cx: Float, cy: Float, r: Float) {
-        val a = r * 0.36f // половина ширины «луча»
+        val a = r * 0.33f   // половина ширины луча
+        val g = 0.5f        // зазор между лучом и центром
         val dirs = arrayOf("UP", "DOWN", "LEFT", "RIGHT")
         for (d in dirs) {
             when (d) {
-                "UP" -> rect.set(cx - a, cy - r, cx + a, cy - a * 0.2f)
-                "DOWN" -> rect.set(cx - a, cy + a * 0.2f, cx + a, cy + r)
-                "LEFT" -> rect.set(cx - r, cy - a, cx - a * 0.2f, cy + a)
-                else -> rect.set(cx + a * 0.2f, cy - a, cx + r, cy + a)
+                "UP" -> rect.set(cx - a, cy - r, cx + a, cy - a - g)
+                "DOWN" -> rect.set(cx - a, cy + a + g, cx + a, cy + r)
+                "LEFT" -> rect.set(cx - r, cy - a, cx - a - g, cy + a)
+                else -> rect.set(cx + a + g, cy - a, cx + r, cy + a)
             }
             val p = dpadOn(d)
-            c.drawRoundRect(rect, a * 0.4f, a * 0.4f, paintFor(p))
-            c.drawRoundRect(rect, a * 0.4f, a * 0.4f, line)
-            val s = when (d) { "UP" -> "▲"; "DOWN" -> "▼"; "LEFT" -> "◀"; else -> "▶" }
-            label(c, s, rect.centerX(), rect.centerY() + a * 0.35f, a * 0.9f, p)
+            c.drawRoundRect(rect, a * 0.45f, a * 0.45f, paintFor(p))
+            c.drawRoundRect(rect, a * 0.45f, a * 0.45f, line)
+            val sym = when (d) { "UP" -> "▲"; "DOWN" -> "▼"; "LEFT" -> "◀"; else -> "▶" }
+            label(c, sym, rect.centerX(), rect.centerY(), a * 0.95f, p)
         }
-        // центр
-        c.drawCircle(cx, cy, a * 0.55f, fillOff)
+        rect.set(cx - a, cy - a, cx + a, cy + a)
+        c.drawRoundRect(rect, a * 0.45f, a * 0.45f, fillOff)
+        c.drawRoundRect(rect, a * 0.45f, a * 0.45f, line)
+    }
+
+    /** Значок батареи с процентом заряда (между плечевыми кнопками). */
+    private fun battery(c: Canvas) {
+        if (batteryPct < 0) return
+        val pct = batteryPct.coerceIn(0, 100)
+        val col = when {
+            pct <= 15 -> 0xFFEF5350.toInt()
+            pct <= 35 -> 0xFFFFCA28.toInt()
+            else -> 0xFF66BB6A.toInt()
+        }
+        val l = 41f; val t = 2.4f; val w = 8.4f; val h = 4.4f
+        rect.set(l, t, l + w, t + h)
+        c.drawRoundRect(rect, 1f, 1f, line)
+        rect.set(l + w, t + h * 0.3f, l + w + 0.9f, t + h * 0.7f) // «носик»
+        c.drawRect(rect, fillOff)
+        c.drawRect(rect, line)
+        val fillW = (w - 1f) * pct / 100f
+        if (fillW > 0f) {
+            val old = fillOn.color
+            fillOn.color = col
+            rect.set(l + 0.5f, t + 0.5f, l + 0.5f + fillW, t + h - 0.5f)
+            c.drawRoundRect(rect, 0.6f, 0.6f, fillOn)
+            fillOn.color = old
+        }
+        label(c, (if (charging) "⚡" else "") + "$pct%", l + w + 6.2f, t + h / 2f, 3.2f)
+    }
+
+    private companion object {
+        const val VW = 100f
+        const val VH = 62f
     }
 }

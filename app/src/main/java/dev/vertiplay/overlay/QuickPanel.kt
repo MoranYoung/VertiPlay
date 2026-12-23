@@ -17,7 +17,7 @@ import dev.vertiplay.shizuku.ShizukuManager
 
 /**
  * Быстрая панель поверх игры (плавающая кнопка → тап). Только управление маппингом:
- * видимость кнопок, показ зон, пауза, правка раскладки, возврат в приложение, шторка/быстрые настройки,
+ * видимость кнопок, пауза, правка раскладки, возврат в приложение (в т.ч. с закрытием игры), шторка/быстрые настройки,
  * индикатор и аварийный сброс экрана.
  *
  * Настройки обрезки экрана (ползунок высоты, «−1 px / +1 px / Сброс / Сохранить») и ряд пресетов
@@ -38,7 +38,6 @@ class QuickPanel(private val ctx: Context, private val wm: WindowManager, privat
             st.allHidden = !checked
             ctl.refreshButtons()
         }
-        b.btnShowZones.setOnClickListener { ctl.showZones(3000) }
         b.btnPause.setOnClickListener {
             Actions.togglePause(ctx)
             updatePauseLabel()
@@ -46,6 +45,8 @@ class QuickPanel(private val ctx: Context, private val wm: WindowManager, privat
         }
         b.btnEditLayout.setOnClickListener { hide(); ctl.startEditor() }
         b.btnBackApp.setOnClickListener { hide(); Actions.openApp(ctx) }
+        // Закрыть запущенную игру (force-stop через Shizuku) и вернуться в VertiPlay
+        b.btnCloseGame.setOnClickListener { hide(); Actions.closeGameAndOpenApp(ctx, ctl.pkg) }
         // Обход «мёртвой» верхней зоны при уменьшенном экране: шторка открывается командой, а не свайпом
         b.btnShade.setOnClickListener { hide(); ShizukuManager.call("cmd statusbar expand-notifications") { } }
         b.btnQs.setOnClickListener { hide(); ShizukuManager.call("cmd statusbar expand-settings") { } }
@@ -73,7 +74,8 @@ class QuickPanel(private val ctx: Context, private val wm: WindowManager, privat
         b.tvPanelTitle.text = pkgLabel
         b.swShowButtons.isChecked = !st.allHidden
         updatePauseLabel()
-        val w = (size[0] - DisplayUtil.dp(ctx, 24f)).coerceAtMost(DisplayUtil.dp(ctx, 400f))
+        val maxW = (size[0] - DisplayUtil.dp(ctx, 24f)).coerceAtMost(DisplayUtil.dp(ctx, 400f))
+        val w = (maxW * st.panelWidthPct / 100f).toInt()
         val lp = WindowManager.LayoutParams(
             w, WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -81,13 +83,31 @@ class QuickPanel(private val ctx: Context, private val wm: WindowManager, privat
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
             PixelFormat.TRANSLUCENT
         )
-        lp.gravity = Gravity.CENTER
+        applyPosition(lp, size[1])
         lp.title = "VertiPlayPanel"
         try {
             wm.addView(b.root, lp)
             shown = true
         } catch (e: Throwable) {
             dev.vertiplay.diag.Logger.e("panel", "addView: ${e.message}")
+        }
+    }
+
+    /**
+     * Положение окна панели. «Авто»: пока экран не обрезан, надетый геймпад закрывает низ экрана,
+     * поэтому панель поднимается вверх; при обрезанном экране остаётся по центру.
+     * Смещение — в % высоты экрана: от верхнего/нижнего края, а для «по центру» — вверх от центра.
+     */
+    private fun applyPosition(lp: WindowManager.LayoutParams, screenH: Int) {
+        val mode = when (st.panelPos) {
+            0 -> if (st.resizeActive) 2 else 1
+            else -> st.panelPos
+        }
+        val off = (screenH * st.panelOffsetPct / 100f).toInt()
+        when (mode) {
+            1 -> { lp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; lp.y = off }
+            3 -> { lp.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; lp.y = off }
+            else -> { lp.gravity = Gravity.CENTER; lp.y = if (st.panelPos == 0) 0 else -off }
         }
     }
 

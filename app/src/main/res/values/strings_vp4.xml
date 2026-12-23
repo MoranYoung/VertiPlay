@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gamepad control -->
+    <string name="pad_btn_l1">◀ L1</string>
+    <string name="pad_btn_r1">R1 ▶</string>
+    <string name="pad_btn_select">SELECT</string>
+    <string name="pad_btn_start">START</string>
+    <string name="pad_hint_settings">settings</string>
+    <string name="pad_act_shizuku">connect Shizuku</string>
+    <string name="pad_act_wizard">setup wizard</string>
+    <string name="pad_act_apps">add game / my games</string>
+    <string name="pad_act_clear">clear</string>
+    <string name="pad_act_selftest">self-test</string>
+
+    <!-- Gamepad battery -->
+    <string name="pad_battery_short">🔋 %1$d %%</string>
+    <string name="gt_battery">Gamepad battery: %1$d %%</string>
+    <string name="gt_battery_charging">charging</string>
+    <string name="gt_battery_unknown">Gamepad battery: not reported (the device does not send a charge level)</string>
+
+    <!-- VertiPlay own screen cut -->
+    <string name="set_self_cut_source">Screen cut for VertiPlay</string>
+    <string name="set_self_cut_fmt">VertiPlay cut: %1$s %% (%2$d px)</string>
+    <string name="set_self_cut_reset" formatted="false">Reset to 37 % (default)</string>
+    <string name="set_self_cut_hint" formatted="false">«Like the preset» uses the last game\'s cut. «Own cut» is set here and does not depend on games: fit the line to the top of the gamepad. Default is 37 %, like in presets. Applied when you open VertiPlay.</string>
+
+    <!-- In-game quick panel -->
+    <string name="set_panel">In-game quick panel</string>
+    <string name="set_panel_pos">Window position</string>
+    <string name="set_panel_offset_fmt">Offset from edge: %1$d %% of screen height</string>
+    <string name="set_panel_width_fmt">Panel width: %1$d %%</string>
+    <string name="set_panel_preview">Show the panel on screen</string>
+    <string name="set_panel_hint">Without a screen cut the mounted gamepad covers the bottom of the screen. «Auto» lifts the panel to the top while there is no cut; with a cut it stays centered. You can set position, offset and width manually.</string>
+
+    <string name="close_game_back">Close game and return</string>
+</resources>

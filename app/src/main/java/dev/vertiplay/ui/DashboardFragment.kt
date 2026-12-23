@@ -13,7 +13,7 @@ import dev.vertiplay.databinding.FragmentDashboardBinding
 import dev.vertiplay.service.Actions
 import dev.vertiplay.shizuku.ShizukuManager
 
-class DashboardFragment : Fragment(), ShizukuManager.Listener {
+class DashboardFragment : Fragment(), ShizukuManager.Listener, PadScreen {
     private var _b: FragmentDashboardBinding? = null
     private val b get() = _b!!
 
@@ -38,10 +38,32 @@ class DashboardFragment : Fragment(), ShizukuManager.Listener {
         }
     }
 
+    // ---- геймпад: START — подключить Shizuku (если не подключён) или открыть мастер ----
+    override fun padPrimaryLabel(): Int =
+        if (_b?.btnShizukuAction?.visibility == View.VISIBLE) R.string.pad_act_shizuku else R.string.pad_act_wizard
+
+    override fun onPadPrimary(): Boolean {
+        val bb = _b ?: return false
+        if (bb.btnShizukuAction.visibility == View.VISIBLE) bb.btnShizukuAction.performClick() else bb.btnWizard.performClick()
+        return true
+    }
+
+    override fun onPadConnection(connected: Boolean) {
+        _b?.tvPadSelect?.visibility = if (connected) View.VISIBLE else View.GONE
+    }
+
     private fun doReset() {
         Actions.emergencyReset(requireContext())
         Ui.toast(requireContext(), R.string.reset_sent)
         view?.postDelayed({ if (_b != null) update() }, 800)
+    }
+
+    private val batteryTick = object : Runnable {
+        override fun run() {
+            if (_b == null) return
+            update()
+            view?.postDelayed(this, 15000)
+        }
     }
 
     override fun onStart() {
@@ -49,9 +71,11 @@ class DashboardFragment : Fragment(), ShizukuManager.Listener {
         ShizukuManager.addListener(this)
         ShizukuManager.refresh()
         update()
+        view?.postDelayed(batteryTick, 15000)
     }
 
     override fun onStop() {
+        view?.removeCallbacks(batteryTick)
         ShizukuManager.removeListener(this)
         super.onStop()
     }
@@ -81,10 +105,17 @@ class DashboardFragment : Fragment(), ShizukuManager.Listener {
         bb.tvServiceState.text = if (ShizukuManager.shizukuUid >= 0) {
             getString(R.string.svc_state_via, svc, getString(if (ShizukuManager.shizukuUid == 0) R.string.via_root else R.string.via_adb))
         } else svc
-        bb.tvGamepad.text = gamepadText()
+        bb.tvGamepad.text = gamepadText() + batterySuffix()
+        bb.tvPadSelect.visibility = if (PadInfo.connected()) View.VISIBLE else View.GONE
+        (activity as? MainActivity)?.updatePadHints()
         bb.tvForeground.text = getString(R.string.foreground_fmt, ShizukuManager.fgPkg.ifEmpty { "—" })
         bb.tvSafeBanner.visibility = if (st.safeMode) View.VISIBLE else View.GONE
         bb.boxResize.visibility = if (st.resizeActive) View.VISIBLE else View.GONE
+    }
+
+    private fun batterySuffix(): String {
+        val bat = PadInfo.battery() ?: return ""
+        return "  ·  " + getString(R.string.pad_battery_short, bat.percent) + (if (bat.charging) " ⚡" else "")
     }
 
     /** Геймпад: активная сессия чтения -> найденный в /dev/input -> видимый только системе Android -> нет. */

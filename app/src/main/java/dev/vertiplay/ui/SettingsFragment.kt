@@ -71,7 +71,13 @@ class SettingsFragment : Fragment() {
         b.swShiftTop.setOnCheckedChangeListener { _, on -> st.shiftTop = on; ProfileSync.pushAll(ctx) }
 
         b.swApplySelf.isChecked = st.applySelfResolution
-        b.swApplySelf.setOnCheckedChangeListener { _, on -> st.applySelfResolution = on; ProfileSync.pushAll(ctx) }
+        b.swApplySelf.setOnCheckedChangeListener { _, on ->
+            st.applySelfResolution = on
+            showSelfCut(st)
+            ProfileSync.pushAll(ctx)
+        }
+        setupSelfCut(st)
+        setupPanel(st)
 
         Ui.seek(b.sbFloatSize, st.floatSizeDp - 32, { p, _ -> b.tvFloatSize.text = getString(R.string.float_size_fmt, 32 + p) }) {
             st.floatSizeDp = 32 + b.sbFloatSize.progress; overlay()?.refreshWindows()
@@ -120,7 +126,81 @@ class SettingsFragment : Fragment() {
         b.btnAbout.setOnClickListener { startActivity(Intent(ctx, AboutActivity::class.java)) }
     }
 
+    // ---------------- обрезка самого VertiPlay ----------------
+
+    private var physH = 0
+
+    private val selfApply = Runnable { _b?.let { ProfileSync.pushAll(requireContext()) } }
+
+    private fun setupSelfCut(st: Settings) {
+        val ctx = requireContext()
+        physH = dev.vertiplay.service.DisplayUtil.physHeight(ctx)
+        Ui.spinner(ctx, b.spinSelfMode, Ui.arr(ctx, R.array.self_cut_mode_entries), st.selfCutMode) {
+            st.selfCutMode = it
+            showSelfCut(st)
+            ProfileSync.pushAll(ctx)
+        }
+        b.sbSelfCut.progress = st.selfCutPermille
+        b.sbSelfCut.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: android.widget.SeekBar?, v: Int, fromUser: Boolean) {
+                if (fromUser) { st.selfCutPermille = v; showSelfCutValue(st) }
+            }
+            override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
+            // Размер экрана меняется только когда ползунок отпущен — иначе экран «прыгал» бы при перетаскивании
+            override fun onStopTrackingTouch(s: android.widget.SeekBar?) { ProfileSync.pushAll(ctx) }
+        })
+        fun step(d: Int) {
+            st.selfCutPermille = st.selfCutPermille + d
+            b.sbSelfCut.progress = st.selfCutPermille
+            showSelfCutValue(st)
+            b.root.removeCallbacks(selfApply)
+            b.root.postDelayed(selfApply, 600)
+        }
+        b.btnSelfMinus.setOnClickListener { step(-1) }
+        b.btnSelfPlus.setOnClickListener { step(+1) }
+        b.btnSelfReset.setOnClickListener {
+            st.selfCutPermille = Settings.DEFAULT_SELF_CUT_PERMILLE
+            b.sbSelfCut.progress = st.selfCutPermille
+            showSelfCutValue(st)
+            ProfileSync.pushAll(ctx)
+        }
+        showSelfCut(st)
+    }
+
+    private fun showSelfCut(st: Settings) {
+        val bb = _b ?: return
+        bb.boxSelfCut.visibility = if (st.applySelfResolution) View.VISIBLE else View.GONE
+        bb.boxSelfCustom.visibility = if (st.selfCutMode == 1) View.VISIBLE else View.GONE
+        showSelfCutValue(st)
+    }
+
+    private fun showSelfCutValue(st: Settings) {
+        val bb = _b ?: return
+        val px = (physH * st.selfCutPermille / 1000f).toInt()
+        bb.tvSelfCut.text = getString(R.string.set_self_cut_fmt, Ui.fmt(st.selfCutPermille / 10f, 1), px)
+    }
+
+    // ---------------- положение быстрой панели поверх игры ----------------
+
+    private fun setupPanel(st: Settings) {
+        val ctx = requireContext()
+        Ui.spinner(ctx, b.spinPanelPos, Ui.arr(ctx, R.array.panel_pos_entries), st.panelPos) { st.panelPos = it }
+        Ui.seek(b.sbPanelOffset, st.panelOffsetPct, { p, _ -> b.tvPanelOffset.text = getString(R.string.set_panel_offset_fmt, p) }) {
+            st.panelOffsetPct = b.sbPanelOffset.progress
+        }
+        b.tvPanelOffset.text = getString(R.string.set_panel_offset_fmt, st.panelOffsetPct)
+        Ui.seek(b.sbPanelWidth, st.panelWidthPct - 60, { p, _ -> b.tvPanelWidth.text = getString(R.string.set_panel_width_fmt, 60 + p) }) {
+            st.panelWidthPct = 60 + b.sbPanelWidth.progress
+        }
+        b.tvPanelWidth.text = getString(R.string.set_panel_width_fmt, st.panelWidthPct)
+        b.btnPanelPreview.setOnClickListener {
+            if (!android.provider.Settings.canDrawOverlays(ctx)) { Ui.overlaySettings(ctx); return@setOnClickListener }
+            VertiPlayService.instance?.overlay?.previewPanel()
+        }
+    }
+
     override fun onDestroyView() {
+        _b?.root?.removeCallbacks(selfApply)
         _b = null
         super.onDestroyView()
     }

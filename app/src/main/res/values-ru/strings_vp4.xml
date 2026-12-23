@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Управление геймпадом -->
+    <string name="pad_btn_l1">◀ L1</string>
+    <string name="pad_btn_r1">R1 ▶</string>
+    <string name="pad_btn_select">SELECT</string>
+    <string name="pad_btn_start">START</string>
+    <string name="pad_hint_settings">настройки</string>
+    <string name="pad_act_shizuku">подключить Shizuku</string>
+    <string name="pad_act_wizard">мастер настройки</string>
+    <string name="pad_act_apps">добавить игру / мои игры</string>
+    <string name="pad_act_clear">очистить</string>
+    <string name="pad_act_selftest">самопроверка</string>
+
+    <!-- Заряд геймпада -->
+    <string name="pad_battery_short">🔋 %1$d %%</string>
+    <string name="gt_battery">Заряд геймпада: %1$d %%</string>
+    <string name="gt_battery_charging">заряжается</string>
+    <string name="gt_battery_unknown">Заряд геймпада: не сообщается (устройство не передаёт уровень заряда)</string>
+
+    <!-- Обрезка самого VertiPlay -->
+    <string name="set_self_cut_source">Обрезка для VertiPlay</string>
+    <string name="set_self_cut_fmt">Обрезка VertiPlay: %1$s %% (%2$d px)</string>
+    <string name="set_self_cut_reset" formatted="false">Сбросить на 37 % (по умолчанию)</string>
+    <string name="set_self_cut_hint" formatted="false">«Как в пресете» — берётся обрезка последней игры. «Своя обрезка» — задаётся здесь и не зависит от игр: подгоните линию под верх геймпада. По умолчанию 37 %, как в пресетах. Размер применяется, когда вы открываете VertiPlay.</string>
+
+    <!-- Быстрая панель поверх игры -->
+    <string name="set_panel">Быстрая панель поверх игры</string>
+    <string name="set_panel_pos">Положение окна</string>
+    <string name="set_panel_offset_fmt">Смещение от края: %1$d %% высоты экрана</string>
+    <string name="set_panel_width_fmt">Ширина панели: %1$d %%</string>
+    <string name="set_panel_preview">Показать панель на экране</string>
+    <string name="set_panel_hint">Если экран не обрезан, надетый геймпад закрывает низ экрана. «Авто» поднимает панель вверх, пока обрезки нет; при обрезанном экране панель остаётся по центру. Положение, смещение и ширину можно задать вручную.</string>
+
+    <string name="close_game_back">Закрыть игру и вернуться</string>
+</resources>

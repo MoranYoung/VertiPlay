@@ -154,7 +154,7 @@
     <string name="pause">Пауза маппера</string>
     <string name="resume">Продолжить маппер</string>
     <string name="edit_layout">Править раскладку</string>
-    <string name="back_to_app">ВЕРНУТЬСЯ В VERTIPLAY</string>
+    <string name="back_to_app">Вернуться в VertiPlay</string>
     <string name="editor_hint">Тащите кнопки · маркер = размер · 🎮 = назначить кнопку</string>
     <string name="press_gamepad_button">Нажмите кнопку или подвигайте стик на геймпаде…</string>
     <string name="capture_timeout">Ничего не нажато</string>

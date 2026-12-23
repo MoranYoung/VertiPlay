@@ -65,6 +65,58 @@
             android:layout_height="wrap_content"
             android:text="@string/set_float_hint" />
 
+
+        <TextView
+            style="@style/VpTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/set_panel" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/set_panel_pos" />
+
+        <Spinner
+            android:id="@+id/spin_panel_pos"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+
+        <TextView
+            android:id="@+id/tv_panel_offset"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <SeekBar
+            android:id="@+id/sb_panel_offset"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:max="45" />
+
+        <TextView
+            android:id="@+id/tv_panel_width"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <SeekBar
+            android:id="@+id/sb_panel_width"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:max="40" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_panel_preview"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/set_panel_preview" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/set_panel_hint" />
+
         <TextView
             style="@style/VpTitle"
             android:layout_width="wrap_content"
@@ -180,6 +232,84 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/set_apply_self_hint" />
+
+        <!-- Обрезка самого VertiPlay -->
+        <LinearLayout
+            android:id="@+id/box_self_cut"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/set_self_cut_source" />
+
+            <Spinner
+                android:id="@+id/spin_self_mode"
+                android:layout_width="match_parent"
+                android:layout_height="48dp" />
+
+            <LinearLayout
+                android:id="@+id/box_self_custom"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_self_cut"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:baselineAligned="false">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_self_minus"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:padding="0dp"
+                        android:text="−" />
+
+                    <SeekBar
+                        android:id="@+id/sb_self_cut"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:max="500" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_self_plus"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:padding="0dp"
+                        android:text="+" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_self_reset"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:text="@string/set_self_cut_reset" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/VpHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/set_self_cut_hint" />
+        </LinearLayout>
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_awake"

@@ -12,7 +12,7 @@ import dev.vertiplay.R
 import dev.vertiplay.databinding.ActivityMultitouchBinding
 
 /** Полигон мультитача: мишени и счётчик «сколько касаний одновременно видит система». */
-class MultiTouchActivity : AppCompatActivity() {
+class MultiTouchActivity : PadActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val b = ActivityMultitouchBinding.inflate(layoutInflater)

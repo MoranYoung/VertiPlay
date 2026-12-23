@@ -254,6 +254,13 @@ class OverlayController(private val ctx: Context) {
         if (p.isShown) p.hide() else p.show(preset, appLabel())
     }
 
+    /** Показать быструю панель для проверки положения (кнопка в настройках). */
+    fun previewPanel() {
+        if (!canDraw()) return
+        val p = panel ?: QuickPanel(ctx, wm, this).also { panel = it }
+        if (!p.isShown) p.show(preset, ctx.getString(R.string.app_name))
+    }
+
     fun refreshButtons() {
         applyStyle()
         buttons?.refresh()

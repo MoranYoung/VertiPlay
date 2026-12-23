@@ -159,7 +159,7 @@
     <string name="pause">Pause mapper</string>
     <string name="resume">Resume mapper</string>
     <string name="edit_layout">Edit layout</string>
-    <string name="back_to_app">BACK TO VERTIPLAY</string>
+    <string name="back_to_app">Back to VertiPlay</string>
     <string name="editor_hint">Drag buttons · marker = size · 🎮 = assign button</string>
     <string name="press_gamepad_button">Press a button or move a stick on the gamepad…</string>
     <string name="capture_timeout">Nothing was pressed</string>

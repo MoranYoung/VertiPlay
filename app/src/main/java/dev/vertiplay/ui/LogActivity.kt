@@ -13,7 +13,7 @@ import dev.vertiplay.diag.Logger
 import dev.vertiplay.diag.Report
 
 /** Просмотр журнала: уровни, поиск; экспорт только вручную (SAF / «Поделиться»). */
-class LogActivity : AppCompatActivity() {
+class LogActivity : PadActivity() {
     private lateinit var b: ActivityLogBinding
     private var level = 0
     private var pendingText = ""

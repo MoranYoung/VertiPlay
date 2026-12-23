@@ -28,6 +28,19 @@
         <item name="android:alpha">0.7</item>
     </style>
 
+    <!-- Метка кнопки геймпада рядом с элементом меню (L1, R1, SELECT …) -->
+    <style name="VpPadChip" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_pad_chip</item>
+        <item name="android:paddingStart">7dp</item>
+        <item name="android:paddingEnd">7dp</item>
+        <item name="android:paddingTop">2dp</item>
+        <item name="android:paddingBottom">2dp</item>
+        <item name="android:textColor">?attr/colorOnPrimaryContainer</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
     <style name="VpBigButton" parent="Widget.Material3.Button">
         <item name="android:minHeight">56dp</item>
     </style>

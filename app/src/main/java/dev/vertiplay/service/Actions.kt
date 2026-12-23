@@ -35,6 +35,20 @@ object Actions {
         }
     }
 
+    /**
+     * Закрыть запущенную игру (am force-stop через Shizuku) и вернуться в VertiPlay.
+     * Если закрывать нечего (нет игры/нет Shizuku) — просто открывает VertiPlay.
+     */
+    fun closeGameAndOpenApp(ctx: Context, gamePkg: String) {
+        val pkg = gamePkg.ifEmpty { ShizukuManager.rulePkg }.ifEmpty { ShizukuManager.fgPkg }
+        val ok = pkg.isNotEmpty() && pkg != ctx.packageName && Regex("[A-Za-z0-9._]+").matches(pkg)
+        if (!ok || !ShizukuManager.isConnected) { openApp(ctx); return }
+        Logger.i("action", "закрыть игру $pkg и вернуться в VertiPlay")
+        // Сначала возвращаем VertiPlay на передний план, затем останавливаем игру — экран не мигает рабочим столом
+        openApp(ctx)
+        ShizukuManager.call("am force-stop $pkg") { }
+    }
+
     fun nextPreset(ctx: Context) {
         val pkg = ShizukuManager.rulePkg
         if (pkg.isEmpty()) return

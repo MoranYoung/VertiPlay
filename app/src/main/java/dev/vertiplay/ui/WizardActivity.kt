@@ -14,7 +14,7 @@ import dev.vertiplay.diag.SelfTest
 import dev.vertiplay.shizuku.ShizukuManager
 
 /** Мастер первого запуска + самопроверка (зелёные/красные пункты и подсказки). */
-class WizardActivity : AppCompatActivity() {
+class WizardActivity : PadActivity() {
     private lateinit var b: ActivityWizardBinding
     private lateinit var test: SelfTest
     private val rows = ArrayList<ItemStepBinding>()

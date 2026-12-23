@@ -6,7 +6,7 @@ import dev.vertiplay.R
 import dev.vertiplay.databinding.ActivitySettingsBinding
 
 /** Экран настроек: открывается значком-шестерёнкой в правом верхнем углу главной. */
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : PadActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val b = ActivitySettingsBinding.inflate(layoutInflater)

@@ -24,7 +24,7 @@ import dev.vertiplay.service.ProfileSync
 import org.json.JSONObject
 
 /** Пресеты выбранного приложения: добавить из шаблона, активировать, дублировать, переименовать, экспорт/импорт. */
-class AppPresetsActivity : AppCompatActivity() {
+class AppPresetsActivity : PadActivity() {
     private lateinit var b: ActivityAppPresetsBinding
     private lateinit var store: JsonStore
     private var pkg = ""

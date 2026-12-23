@@ -26,7 +26,7 @@ import dev.vertiplay.service.ProfileSync
 import java.util.concurrent.Executors
 
 /** Список установленных приложений (через <queries> LAUNCHER, без QUERY_ALL_PACKAGES). */
-class AppsFragment : Fragment() {
+class AppsFragment : Fragment(), PadScreen {
     class Entry(val pkg: String, val label: String, val isGame: Boolean)
 
     private var _b: FragmentAppsBinding? = null
@@ -41,6 +41,9 @@ class AppsFragment : Fragment() {
     private val adapter = Adapter()
     /** false — «Мои игры» (только приложения с пресетами), true — выбор приложения для добавления. */
     private var picking = false
+
+    override fun padPrimaryLabel(): Int = R.string.pad_act_apps
+    override fun onPadPrimary(): Boolean { _b?.btnAppsMode?.performClick(); return _b != null }
 
     override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View {
         _b = FragmentAppsBinding.inflate(i, c, false)

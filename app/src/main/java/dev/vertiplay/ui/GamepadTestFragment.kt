@@ -20,7 +20,7 @@ import java.util.Locale
  *  1) «мост VertiPlay» — сырые события evdev из привилегированного сервиса (ровно то, что получит маппер);
  *  2) уровень Android — обычные KeyEvent/MotionEvent (работает даже без Shizuku).
  */
-class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
+class GamepadTestFragment : Fragment(), ShizukuManager.Listener, PadScreen {
     private var _b: FragmentGamepadTestBinding? = null
     private val b get() = _b!!
 
@@ -31,6 +31,18 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
     private var gotRaw = false
     private var gotAndroid = false
     private var monitorOn = false
+
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val batteryTick = object : Runnable {
+        override fun run() {
+            if (_b == null) return
+            renderBattery()
+            main.postDelayed(this, 5000)
+        }
+    }
+
+    override fun padPrimaryLabel(): Int = R.string.pad_act_clear
+    override fun onPadPrimary(): Boolean { clearAll(); return _b != null }
 
     override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View {
         _b = FragmentGamepadTestBinding.inflate(i, c, false)
@@ -87,9 +99,12 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
         startMonitor()
         b.gtRoot.requestFocus()
         render()
+        main.removeCallbacks(batteryTick)
+        main.post(batteryTick)
     }
 
     override fun onStop() {
+        main.removeCallbacks(batteryTick)
         ShizukuManager.removeListener(this)
         if (monitorOn) {
             monitorOn = false
@@ -171,9 +186,37 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener {
         }.map { it.name }
     } catch (_: Throwable) { emptyList() }
 
+    /** Заряд геймпада: текст + полоска в карточке «Подключение» и значок на схеме. */
+    private fun renderBattery() {
+        val bb = _b ?: return
+        if (!isAdded) return
+        val bat = PadInfo.battery()
+        if (bat != null) {
+            bb.gtPadView.setBattery(bat.percent, bat.charging)
+            bb.gtBatteryBox.visibility = View.VISIBLE
+            bb.gtTvBattery.text = getString(R.string.gt_battery, bat.percent) +
+                (if (bat.charging) " · " + getString(R.string.gt_battery_charging) else "")
+            bb.gtBatteryBar.setProgressCompat(bat.percent, true)
+            val col = when {
+                bat.percent <= 15 -> R.color.vp_bad
+                bat.percent <= 35 -> R.color.vp_warn
+                else -> R.color.vp_ok
+            }
+            bb.gtBatteryBar.setIndicatorColor(androidx.core.content.ContextCompat.getColor(requireContext(), col))
+        } else {
+            bb.gtPadView.setBattery(-1, false)
+            if (PadInfo.connected()) {
+                bb.gtBatteryBox.visibility = View.VISIBLE
+                bb.gtTvBattery.text = getString(R.string.gt_battery_unknown)
+                bb.gtBatteryBar.setProgressCompat(0, false)
+            } else bb.gtBatteryBox.visibility = View.GONE
+        }
+    }
+
     private fun render() {
         val bb = _b ?: return
         if (!isAdded) return
+        renderBattery()
 
         // статус моста VertiPlay
         bb.gtTvVp.text = when {

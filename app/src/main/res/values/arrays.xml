@@ -101,4 +101,14 @@
         <item>Side tab — left edge</item>
         <item>Side tab — right edge</item>
     </string-array>
+    <string-array name="self_cut_mode_entries">
+        <item>Like the last game\'s preset</item>
+        <item>Own cut (adjustable)</item>
+    </string-array>
+    <string-array name="panel_pos_entries">
+        <item>Auto (top while there is no cut)</item>
+        <item>Top</item>
+        <item>Center</item>
+        <item>Bottom</item>
+    </string-array>
 </resources>

@@ -101,4 +101,14 @@
         <item>Боковая вкладка — слева</item>
         <item>Боковая вкладка — справа</item>
     </string-array>
+    <string-array name="self_cut_mode_entries">
+        <item>Как в пресете последней игры</item>
+        <item>Своя обрезка (регулируется)</item>
+    </string-array>
+    <string-array name="panel_pos_entries">
+        <item>Авто (сверху, пока нет обрезки)</item>
+        <item>Сверху</item>
+        <item>По центру</item>
+        <item>Снизу</item>
+    </string-array>
 </resources>

@@ -34,7 +34,7 @@ import dev.vertiplay.ui.Ui.int
 import org.json.JSONObject
 
 /** Редактор пресета: экран (обрезка), видимость, авто-действия, список привязок. */
-class PresetEditorActivity : AppCompatActivity() {
+class PresetEditorActivity : PadActivity() {
     private lateinit var b: ActivityPresetEditorBinding
     private lateinit var store: JsonStore
     private lateinit var p: Preset
