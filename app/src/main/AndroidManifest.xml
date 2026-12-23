@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Только чтение уровня заряда подключённого геймпада у Bluetooth-стека. Это не сеть и не доступ в интернет. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
 
     <!-- Список приложений без QUERY_ALL_PACKAGES -->

@@ -8,7 +8,7 @@ import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import android.hardware.input.InputManager
 import android.view.KeyEvent
-import android.view.View
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import dev.vertiplay.R
 import dev.vertiplay.data.Settings
@@ -21,7 +21,8 @@ class MainActivity : PadActivity(), InputManager.InputDeviceListener {
 
     private val tabs = intArrayOf(R.id.nav_dashboard, R.id.nav_apps, R.id.nav_gamepad, R.id.nav_diag)
 
-    private val notifLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    // уведомления + Bluetooth (BLUETOOTH_CONNECT нужен только чтобы прочитать заряд геймпада у Bluetooth-стека)
+    private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,8 +34,8 @@ class MainActivity : PadActivity(), InputManager.InputDeviceListener {
             show(item.itemId)
             true
         }
-        b.padHintL1.setOnClickListener { switchTab(-1) }
-        b.padHintR1.setOnClickListener { switchTab(+1) }
+        b.padHintPrev.setOnClickListener { switchTab(-1) }
+        b.padHintNext.setOnClickListener { switchTab(+1) }
         if (savedInstanceState == null) {
             b.bottomNav.selectedItemId = R.id.nav_dashboard
             if (intent?.action == "android.service.quicksettings.action.QS_TILE_PREFERENCES") {
@@ -42,11 +43,14 @@ class MainActivity : PadActivity(), InputManager.InputDeviceListener {
             }
         }
 
+        val need = ArrayList<String>()
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
+        ) need.add(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 31 &&
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+        ) need.add(Manifest.permission.BLUETOOTH_CONNECT)
+        if (need.isNotEmpty()) permLauncher.launch(need.toTypedArray())
         if (!st.firstRunDone) {
             st.firstRunDone = true
             startActivity(Intent(this, WizardActivity::class.java))
@@ -115,22 +119,34 @@ class MainActivity : PadActivity(), InputManager.InputDeviceListener {
         b.bottomNav.selectedItemId = tabs[(i + dir + tabs.size) % tabs.size]
     }
 
+    /** Названия вкладок для подсказок LB / RB. */
+    private fun tabTitle(id: Int): String = getString(
+        when (id) {
+            R.id.nav_apps -> R.string.nav_apps
+            R.id.nav_gamepad -> R.string.nav_gamepad
+            R.id.nav_diag -> R.string.nav_diag
+            else -> R.string.nav_dashboard
+        }
+    )
+
     /** Показываем подсказки (какая кнопка геймпада что делает), только пока геймпад подключён. */
     fun updatePadHints() {
         if (!::b.isInitialized) return
         val on = PadInfo.connected()
-        val v = if (on) View.VISIBLE else View.GONE
-        b.padHintBar.visibility = v
-        b.padHintL1.visibility = v
-        b.padHintR1.visibility = v
+        b.padHintBar.isVisible = on
+        val i = tabs.indexOf(b.bottomNav.selectedItemId).coerceAtLeast(0)
+        b.padHintPrevName.text = getString(R.string.pad_hint_prev_fmt, tabTitle(tabs[(i - 1 + tabs.size) % tabs.size]))
+        b.padHintNextName.text = getString(R.string.pad_hint_next_fmt, tabTitle(tabs[(i + 1) % tabs.size]))
         val label = currentScreen?.padPrimaryLabel() ?: 0
-        b.padHintPrimaryChip.visibility = if (label != 0) View.VISIBLE else View.GONE
-        b.padHintPrimary.visibility = if (label != 0) View.VISIBLE else View.GONE
+        b.padHintPrimaryChip.isVisible = label != 0
+        b.padHintPrimary.isVisible = label != 0
         if (label != 0) b.padHintPrimary.setText(label)
         currentScreen?.onPadConnection(on)
     }
 
+    override fun onPadSeen() { b.root.post { updatePadHints() } }
+
     override fun onInputDeviceAdded(deviceId: Int) { b.root.post { updatePadHints() } }
-    override fun onInputDeviceRemoved(deviceId: Int) { b.root.post { updatePadHints() } }
+    override fun onInputDeviceRemoved(deviceId: Int) { PadInfo.noteDeviceRemoved(); b.root.post { updatePadHints() } }
     override fun onInputDeviceChanged(deviceId: Int) { b.root.post { updatePadHints() } }
 }

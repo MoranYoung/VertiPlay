@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Gamepad control -->
-    <string name="pad_btn_l1">◀ L1</string>
-    <string name="pad_btn_r1">R1 ▶</string>
+    <string name="pad_btn_lb">LB</string>
+    <string name="pad_btn_rb">RB</string>
+    <string name="pad_hint_prev_fmt">◀ %1$s</string>
+    <string name="pad_hint_next_fmt">%1$s ▶</string>
     <string name="pad_btn_select">SELECT</string>
     <string name="pad_btn_start">START</string>
     <string name="pad_hint_settings">settings</string>
@@ -13,10 +15,11 @@
     <string name="pad_act_selftest">self-test</string>
 
     <!-- Gamepad battery -->
-    <string name="pad_battery_short">🔋 %1$d %%</string>
+    <string name="pad_line_battery">%1$s  ·  🔋 %2$d %%</string>
+    <string name="pad_line_battery_charging">%1$s  ·  🔋 %2$d %% ⚡</string>
     <string name="gt_battery">Gamepad battery: %1$d %%</string>
-    <string name="gt_battery_charging">charging</string>
-    <string name="gt_battery_unknown">Gamepad battery: not reported (the device does not send a charge level)</string>
+    <string name="gt_battery_charging_fmt">Gamepad battery: %1$d %% · charging</string>
+    <string name="gt_battery_unknown">Gamepad battery: not received. Android did not report a level. Allow “Nearby devices” (Bluetooth) for VertiPlay and connect Shizuku — the app then reads the level from the Bluetooth stack / power_supply. Some gamepads do not send it at all.</string>
 
     <!-- VertiPlay own screen cut -->
     <string name="set_self_cut_source">Screen cut for VertiPlay</string>

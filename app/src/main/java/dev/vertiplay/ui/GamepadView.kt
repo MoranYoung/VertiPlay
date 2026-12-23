@@ -17,6 +17,8 @@ import kotlin.math.min
  * триггеры — степень нажатия, крестовина — любое сочетание направлений (в т.ч. диагонали).
  * Сверху по центру — индикатор заряда (если геймпад его сообщает).
  *
+ * Верхний ряд (слева направо): LB · LT · RT · RB — триггеры стоят рядом со своими бамперами.
+ *
  * Рисуем в «виртуальной» сетке 100 × 62 и масштабируем её целиком (одинаково по обеим осям) —
  * поэтому элементы не наезжают друг на друга при любой ширине экрана. Расстановка рассчитана с зазорами:
  * левый стик / крестовина / правый стик / ABXY / центральные кнопки не пересекаются.
@@ -50,6 +52,7 @@ class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
+        letterSpacing = 0.06f   // чтобы соседние буквы не сливались
     }
     private val rect = RectF()
 
@@ -100,34 +103,32 @@ class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
         line.strokeWidth = 1.4f * dens / s
 
         // корпус
-        rect.set(8f, 10f, 92f, 60f)
+        rect.set(6f, 12f, 94f, 60f)
         c.drawRoundRect(rect, 14f, 14f, line)
 
-        // плечевые кнопки и триггеры
-        shoulder(c, "LB", 12f, 1f, 36f, 9f)
-        shoulder(c, "RB", 64f, 1f, 88f, 9f)
-        trigger(c, "LT", 2f, 15f, 5.6f, 41f)
-        trigger(c, "RT", 94.4f, 15f, 98f, 41f)
+        // верхний ряд: LB · LT · RT · RB (триггеры — горизонтальные шкалы рядом с бамперами)
+        shoulder(c, "LB", 4f, 1f, 25f, 9.6f)
+        trigger(c, "LT", 27f, 1f, 48f, 9.6f)
+        trigger(c, "RT", 52f, 1f, 73f, 9.6f)
+        shoulder(c, "RB", 75f, 1f, 96f, 9.6f)
 
         // стики
-        stick(c, "L3", "LX", "LY", 23f, 24f, 10f)
-        stick(c, "R3", "RX", "RY", 62f, 45f, 10f)
+        stick(c, "L3", "LX", "LY", 21f, 27f, 9.5f)
+        stick(c, "R3", "RX", "RY", 62f, 47f, 10f)
 
         // крестовина
-        dpad(c, 37f, 45f, 9f)
+        dpad(c, 36f, 47f, 9f)
 
         // ABXY (ромб)
-        round(c, "Y", 77f, 18f, 4.8f, "Y")
-        round(c, "A", 77f, 34f, 4.8f, "A")
-        round(c, "X", 69f, 26f, 4.8f, "X")
-        round(c, "B", 85f, 26f, 4.8f, "B")
+        round(c, "Y", 79f, 19f, 4.8f, "Y")
+        round(c, "A", 79f, 35f, 4.8f, "A")
+        round(c, "X", 71f, 27f, 4.8f, "X")
+        round(c, "B", 87f, 27f, 4.8f, "B")
 
-        // центральные кнопки
-        round(c, "SELECT", 43.5f, 22f, 3f, "")
-        round(c, "START", 56.5f, 22f, 3f, "")
-        round(c, "MODE", 50f, 15f, 3.4f, "")
-        label(c, "SEL", 43.5f, 28.4f, 2.7f)
-        label(c, "START", 56.5f, 28.4f, 2.7f)
+        // центральные кнопки: подписи целиком, внутри «таблеток»
+        pill(c, "MODE", 41f, 20.5f, 59f, 26.5f, "MODE")
+        pill(c, "SELECT", 32.5f, 29.5f, 49f, 35.5f, "SELECT")
+        pill(c, "START", 51f, 29.5f, 67.5f, 35.5f, "START")
 
         battery(c)
         c.restore()
@@ -136,9 +137,13 @@ class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
     private fun paintFor(pressed: Boolean) = if (pressed) fillOn else fillOff
 
     /** Подпись, выровненная по центру (cx, cy) независимо от шрифта. */
-    private fun label(c: Canvas, s: String, cx: Float, cy: Float, size: Float, pressed: Boolean = false) {
+    private fun label(c: Canvas, s: String, cx: Float, cy: Float, size: Float, pressed: Boolean = false, maxW: Float = 0f) {
         if (s.isEmpty()) return
         text.textSize = size
+        if (maxW > 0f) {   // подпись должна целиком влезать в кнопку
+            val w = text.measureText(s)
+            if (w > maxW) text.textSize = size * maxW / w
+        }
         text.color = if (pressed) Color.BLACK else ColorUtils.setAlphaComponent(onSurface, 210)
         val fm = text.fontMetrics
         c.drawText(s, cx, cy - (fm.ascent + fm.descent) / 2f, text)
@@ -151,27 +156,33 @@ class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
         label(c, caption, cx, cy, r * 1.15f, p)
     }
 
-    private fun shoulder(c: Canvas, name: String, l: Float, t: Float, r: Float, b: Float) {
+    /** Бампер (LB / RB): таблетка с подписью по центру. */
+    private fun shoulder(c: Canvas, name: String, l: Float, t: Float, r: Float, b: Float) = pill(c, name, l, t, r, b, name)
+
+    /** Таблетка-кнопка с подписью внутри; подпись автоматически сжимается, чтобы влезть целиком. */
+    private fun pill(c: Canvas, name: String, l: Float, t: Float, r: Float, b: Float, caption: String) {
         val p = on(name)
+        val rad = if (b - t < 7f) 1.8f else (b - t) / 2f   // низкие кнопки — со скруглёнными углами, чтобы тексту хватало места
         rect.set(l, t, r, b)
-        c.drawRoundRect(rect, (b - t) / 2f, (b - t) / 2f, paintFor(p))
-        c.drawRoundRect(rect, (b - t) / 2f, (b - t) / 2f, line)
-        label(c, name, (l + r) / 2f, (t + b) / 2f, (b - t) * 0.55f, p)
+        c.drawRoundRect(rect, rad, rad, paintFor(p))
+        c.drawRoundRect(rect, rad, rad, line)
+        label(c, caption, (l + r) / 2f, (t + b) / 2f, (b - t) * 0.62f, p, (r - l) - minOf(rad, 2.2f) * 2f)
     }
 
-    /** Триггер — вертикальная шкала: заливка пропорциональна нажатию; подпись над шкалой. */
+    /** Триггер (LT / RT) — горизонтальная шкала: заливка слева направо пропорциональна нажатию, подпись по центру. */
     private fun trigger(c: Canvas, name: String, l: Float, t: Float, r: Float, b: Float) {
         val v = if (on(name)) 1f else ax(name).coerceIn(0f, 1f)
-        val rad = (r - l) / 2f
+        val rad = (b - t) / 2f
         rect.set(l, t, r, b)
         c.drawRoundRect(rect, rad, rad, fillOff)
         if (v > 0.02f) {
-            rect.set(l, b - (b - t) * v, r, b)
+            c.save()
+            c.clipRect(l, t, l + (r - l) * v, b)
             c.drawRoundRect(rect, rad, rad, fillOn)
+            c.restore()
         }
-        rect.set(l, t, r, b)
         c.drawRoundRect(rect, rad, rad, line)
-        label(c, name, (l + r) / 2f, t - 2.6f, 2.8f)
+        label(c, name, (l + r) / 2f, (t + b) / 2f, (b - t) * 0.62f, v > 0.5f, (r - l) - rad)
     }
 
     private fun stick(c: Canvas, btn: String, nx: String, ny: String, cx: Float, cy: Float, r: Float) {
@@ -211,7 +222,7 @@ class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
         c.drawRoundRect(rect, a * 0.45f, a * 0.45f, line)
     }
 
-    /** Значок батареи с процентом заряда (между плечевыми кнопками). */
+    /** Значок батареи с процентом заряда (вверху корпуса, по центру). */
     private fun battery(c: Canvas) {
         if (batteryPct < 0) return
         val pct = batteryPct.coerceIn(0, 100)
@@ -220,7 +231,7 @@ class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
             pct <= 35 -> 0xFFFFCA28.toInt()
             else -> 0xFF66BB6A.toInt()
         }
-        val l = 41f; val t = 2.4f; val w = 8.4f; val h = 4.4f
+        val l = 41f; val t = 13.6f; val w = 8.4f; val h = 4.4f
         rect.set(l, t, l + w, t + h)
         c.drawRoundRect(rect, 1f, 1f, line)
         rect.set(l + w, t + h * 0.3f, l + w + 0.9f, t + h * 0.7f) // «носик»
@@ -234,7 +245,7 @@ class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
             c.drawRoundRect(rect, 0.6f, 0.6f, fillOn)
             fillOn.color = old
         }
-        label(c, (if (charging) "⚡" else "") + "$pct%", l + w + 6.2f, t + h / 2f, 3.2f)
+        label(c, (if (charging) "⚡" else "") + "$pct%", l + w + 6.6f, t + h / 2f, 3.6f)
     }
 
     private companion object {

@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import dev.vertiplay.R
 import dev.vertiplay.databinding.FragmentGamepadTestBinding
@@ -190,12 +191,12 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener, PadScreen {
     private fun renderBattery() {
         val bb = _b ?: return
         if (!isAdded) return
-        val bat = PadInfo.battery()
+        val bat = PadInfo.battery(requireContext())
+        PadInfo.refresh { if (_b != null) renderBattery() }
         if (bat != null) {
             bb.gtPadView.setBattery(bat.percent, bat.charging)
-            bb.gtBatteryBox.visibility = View.VISIBLE
-            bb.gtTvBattery.text = getString(R.string.gt_battery, bat.percent) +
-                (if (bat.charging) " · " + getString(R.string.gt_battery_charging) else "")
+            bb.gtBatteryBox.isVisible = true
+            bb.gtTvBattery.text = getString(if (bat.charging) R.string.gt_battery_charging_fmt else R.string.gt_battery, bat.percent)
             bb.gtBatteryBar.setProgressCompat(bat.percent, true)
             val col = when {
                 bat.percent <= 15 -> R.color.vp_bad
@@ -206,10 +207,10 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener, PadScreen {
         } else {
             bb.gtPadView.setBattery(-1, false)
             if (PadInfo.connected()) {
-                bb.gtBatteryBox.visibility = View.VISIBLE
+                bb.gtBatteryBox.isVisible = true
                 bb.gtTvBattery.text = getString(R.string.gt_battery_unknown)
                 bb.gtBatteryBar.setProgressCompat(0, false)
-            } else bb.gtBatteryBox.visibility = View.GONE
+            } else bb.gtBatteryBox.isVisible = false
         }
     }
 
@@ -241,10 +242,8 @@ class GamepadTestFragment : Fragment(), ShizukuManager.Listener, PadScreen {
             gotAndroid -> R.string.gt_ok_android
             else -> 0
         }
-        if (verdict != 0) {
-            bb.gtTvVerdict.visibility = View.VISIBLE
-            bb.gtTvVerdict.setText(verdict)
-        } else bb.gtTvVerdict.visibility = View.GONE
+        bb.gtTvVerdict.isVisible = verdict != 0
+        if (verdict != 0) bb.gtTvVerdict.setText(verdict)
 
         val pressed = LinkedHashSet<String>().apply { addAll(rawPressed); addAll(andPressed) }
         bb.gtTvPressed.text = if (pressed.isEmpty()) getString(R.string.gt_pressed_none)

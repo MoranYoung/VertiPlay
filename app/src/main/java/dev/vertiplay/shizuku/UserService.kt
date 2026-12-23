@@ -592,6 +592,7 @@ class UserService : IPrivilegedService.Stub(), MapperEngine.Host, InputReader.Si
         for (ch in ";|&`\n\r<>") if (c.indexOf(ch) >= 0) return "error: forbidden character"
         if (c.contains("$(")) return "error: forbidden"
         if (ALLOWED.none { c.startsWith(it) }) return "error: not allowed"
+        if (c.startsWith("grep ") && c.contains("..")) return "error: forbidden"
         val r = Shell.run(c, 6000)
         return r.out
     }
@@ -609,7 +610,9 @@ class UserService : IPrivilegedService.Stub(), MapperEngine.Host, InputReader.Si
         private const val TAG = "VertiPlaySvc"
         private val ALLOWED = arrayOf(
             "wm ", "settings put ", "settings get ", "settings delete ", "appops set ", "pm grant ",
-            "am start ", "input keyevent ", "dumpsys activity ", "cmd statusbar "
+            "am start ", "input keyevent ", "dumpsys activity ", "cmd statusbar ",
+            // чтение заряда периферии (геймпад): только sysfs power_supply, только чтение
+            "grep -H -s . /sys/class/power_supply/"
         )
     }
 }

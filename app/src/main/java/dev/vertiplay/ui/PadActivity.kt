@@ -20,7 +20,11 @@ open class PadActivity : AppCompatActivity() {
         else -> false
     }
 
+    /** Первая кнопка геймпада, о которой Android не сообщил заранее (нет источника GAMEPAD): пора показать подсказки. */
+    protected open fun onPadSeen() {}
+
     override fun dispatchKeyEvent(ev: KeyEvent): Boolean {
+        if (ev.action == KeyEvent.ACTION_DOWN && PadInfo.isPadEvent(ev) && PadInfo.noteKeyEvent()) onPadSeen()
         if (ev.keyCode in padKeys() && PadInfo.isPadEvent(ev)) {
             if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) onPadKey(ev.keyCode)
             return if (padPassThrough()) super.dispatchKeyEvent(ev) else true

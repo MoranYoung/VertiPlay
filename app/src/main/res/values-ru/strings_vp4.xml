@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Управление геймпадом -->
-    <string name="pad_btn_l1">◀ L1</string>
-    <string name="pad_btn_r1">R1 ▶</string>
+    <string name="pad_btn_lb">LB</string>
+    <string name="pad_btn_rb">RB</string>
+    <string name="pad_hint_prev_fmt">◀ %1$s</string>
+    <string name="pad_hint_next_fmt">%1$s ▶</string>
     <string name="pad_btn_select">SELECT</string>
     <string name="pad_btn_start">START</string>
     <string name="pad_hint_settings">настройки</string>
@@ -13,10 +15,11 @@
     <string name="pad_act_selftest">самопроверка</string>
 
     <!-- Заряд геймпада -->
-    <string name="pad_battery_short">🔋 %1$d %%</string>
+    <string name="pad_line_battery">%1$s  ·  🔋 %2$d %%</string>
+    <string name="pad_line_battery_charging">%1$s  ·  🔋 %2$d %% ⚡</string>
     <string name="gt_battery">Заряд геймпада: %1$d %%</string>
-    <string name="gt_battery_charging">заряжается</string>
-    <string name="gt_battery_unknown">Заряд геймпада: не сообщается (устройство не передаёт уровень заряда)</string>
+    <string name="gt_battery_charging_fmt">Заряд геймпада: %1$d %% · заряжается</string>
+    <string name="gt_battery_unknown">Заряд геймпада: не получен. Android не передал уровень. Разрешите VertiPlay «Устройства поблизости» (Bluetooth) и подключите Shizuku — тогда уровень читается из Bluetooth-стека / power_supply. Некоторые геймпады его не отправляют вообще.</string>
 
     <!-- Обрезка самого VertiPlay -->
     <string name="set_self_cut_source">Обрезка для VertiPlay</string>
