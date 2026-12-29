@@ -2,6 +2,8 @@ package dev.vertiplay.service
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
+import dev.vertiplay.R
 import dev.vertiplay.data.JsonStore
 import dev.vertiplay.data.Settings
 import dev.vertiplay.diag.Logger
@@ -46,7 +48,13 @@ object Actions {
         Logger.i("action", "закрыть игру $pkg и вернуться в VertiPlay")
         // Сначала возвращаем VertiPlay на передний план, затем останавливаем игру — экран не мигает рабочим столом
         openApp(ctx)
-        ShizukuManager.call("am force-stop $pkg") { }
+        val app = ctx.applicationContext
+        ShizukuManager.call("am force-stop $pkg") { out ->
+            if (out.isNotBlank()) {
+                Logger.e("action", "force-stop $pkg: ${out.trim()}")
+                Toast.makeText(app, R.string.close_game_failed, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     fun nextPreset(ctx: Context) {

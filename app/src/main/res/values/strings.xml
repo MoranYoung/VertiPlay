@@ -173,10 +173,6 @@
     <string name="notif_idle">Waiting for a configured game</string>
     <string name="tile_mapper">VertiPlay mapper</string>
     <string name="tile_reset">Reset screen</string>
-    <string name="sc_reset">Reset screen</string>
-    <string name="sc_reset_long">Emergency screen reset</string>
-    <string name="sc_pause">Pause mapper</string>
-    <string name="sc_pause_long">Pause or resume the mapper</string>
     <string name="sc_last">Last game</string>
     <string name="sc_last_long">Launch the last game</string>
 
@@ -291,10 +287,6 @@
     <string name="gt_android_pads">Seen by Android: %1$s</string>
     <string name="gt_android_none">Android sees no gamepad. Connect it over Bluetooth/USB first.</string>
     <string name="gt_service_off">Shizuku service is not connected — only the Android-level test works (no mapper link).</string>
-    <string name="gt_live_title">Live input</string>
-    <string name="gt_pressed">Pressed: %1$s</string>
-    <string name="gt_pressed_none">Pressed: —</string>
-    <string name="gt_axes">Axes: %1$s</string>
     <string name="gt_log_title">Last events</string>
     <string name="gt_waiting">Waiting for input…</string>
     <string name="gt_ok">✔ The gamepad works and sends events to VertiPlay</string>

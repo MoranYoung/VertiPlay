@@ -42,7 +42,7 @@ class AppsFragment : Fragment(), PadScreen {
     /** false — «Мои игры» (только приложения с пресетами), true — выбор приложения для добавления. */
     private var picking = false
 
-    override fun padPrimaryLabel(): Int = R.string.pad_act_apps
+    override fun onPadHints(show: Boolean) { _b?.tvPadStart?.visibility = if (show) View.VISIBLE else View.GONE }
     override fun onPadPrimary(): Boolean { _b?.btnAppsMode?.performClick(); return _b != null }
 
     override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View {

@@ -57,6 +57,9 @@ class SettingsFragment : Fragment() {
         val st = Settings.get(ctx)
         val overlay = { VertiPlayService.instance?.overlay }
 
+        b.swPadControl.isChecked = st.padControl
+        b.swPadControl.setOnCheckedChangeListener { _, on -> st.padControl = on }
+
         b.swFloat.isChecked = st.floatingEnabled
         b.swFloat.setOnCheckedChangeListener { _, on -> st.floatingEnabled = on; overlay()?.refreshWindows() }
 

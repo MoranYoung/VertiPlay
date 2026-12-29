@@ -205,6 +205,7 @@ class VertiPlayService : Service(), ShizukuManager.Listener {
 
     override fun onActive(mask: Long) = overlay.onActive(mask)
     override fun onPointers(data: FloatArray) = overlay.onPointers(data)
+    override fun onDirections(data: FloatArray) = overlay.onDirections(data)
     override fun onStats(s: ShizukuManager.Stats) = overlay.onStats(s)
 
     override fun onScreen(resized: Boolean, w: Int, h: Int) {

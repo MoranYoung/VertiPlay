@@ -13,6 +13,24 @@
             style="@style/VpTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:text="@string/set_pad_title" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/sw_pad_control"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/set_pad_control" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/set_pad_control_hint" />
+
+        <TextView
+            style="@style/VpTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:text="@string/set_float" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
@@ -20,6 +38,12 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:text="@string/set_float_enable" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/hint_float_enable" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -49,6 +73,12 @@
             android:max="48" />
 
         <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/hint_float_size" />
+
+        <TextView
             android:id="@+id/tv_float_alpha"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
@@ -58,6 +88,12 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:max="90" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/hint_float_alpha" />
 
         <TextView
             style="@style/VpHint"
@@ -83,6 +119,12 @@
             android:layout_height="48dp" />
 
         <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/hint_panel_pos" />
+
+        <TextView
             android:id="@+id/tv_panel_offset"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
@@ -103,6 +145,12 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:max="40" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/hint_panel_width" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_panel_preview"
@@ -129,6 +177,12 @@
             android:layout_height="48dp" />
 
         <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/hint_vis_mode" />
+
+        <TextView
             android:id="@+id/tv_vis_alpha"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
@@ -138,6 +192,12 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:max="100" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/hint_vis_alpha" />
 
         <TextView
             style="@style/VpTitle"
@@ -185,17 +245,35 @@
             android:layout_height="56dp"
             android:text="@string/set_haptics" />
 
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/hint_haptics" />
+
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_sound"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:text="@string/set_sound" />
 
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/hint_sound" />
+
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_dnd"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:text="@string/set_dnd" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/hint_dnd" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_block_input"
@@ -317,6 +395,12 @@
             android:layout_height="56dp"
             android:text="@string/set_awake" />
 
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/hint_awake" />
+
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_boot"
             android:layout_width="match_parent"
@@ -341,10 +425,22 @@
             android:layout_height="48dp" />
 
         <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/hint_theme" />
+
+        <TextView
             style="@style/VpTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/set_backup" />
+
+        <TextView
+            style="@style/VpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/hint_backup" />
 
         <LinearLayout
             android:layout_width="match_parent"

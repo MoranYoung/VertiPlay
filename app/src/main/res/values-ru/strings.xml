@@ -167,10 +167,6 @@
     <string name="notif_idle">Ожидание настроенной игры</string>
     <string name="tile_mapper">Маппер VertiPlay</string>
     <string name="tile_reset">Сброс экрана</string>
-    <string name="sc_reset">Сброс экрана</string>
-    <string name="sc_reset_long">Аварийный сброс экрана</string>
-    <string name="sc_pause">Пауза маппера</string>
-    <string name="sc_pause_long">Пауза / продолжение маппера</string>
     <string name="sc_last">Последняя игра</string>
     <string name="sc_last_long">Запустить последнюю игру</string>
 
@@ -279,10 +275,6 @@
     <string name="gt_android_pads">Android видит: %1$s</string>
     <string name="gt_android_none">Android не видит геймпад. Сначала подключите его по Bluetooth/USB.</string>
     <string name="gt_service_off">Сервис Shizuku не подключён — работает только проверка на уровне Android (без связи с маппером).</string>
-    <string name="gt_live_title">Ввод в реальном времени</string>
-    <string name="gt_pressed">Нажато: %1$s</string>
-    <string name="gt_pressed_none">Нажато: —</string>
-    <string name="gt_axes">Оси: %1$s</string>
     <string name="gt_log_title">Последние события</string>
     <string name="gt_waiting">Ожидание ввода…</string>
     <string name="gt_ok">✔ Геймпад работает и передаёт события в VertiPlay</string>

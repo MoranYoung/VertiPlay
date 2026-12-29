@@ -37,6 +37,7 @@ object ShizukuManager {
         fun onSpecial(action: Int) {}
         fun onPointers(data: FloatArray) {}
         fun onActive(mask: Long) {}
+        fun onDirections(data: FloatArray) {}
         fun onRaw(data: IntArray) {}
         fun onScreen(resized: Boolean, w: Int, h: Int) {}
         fun onRule(pkg: String) {}
@@ -228,6 +229,10 @@ object ShizukuManager {
 
         override fun onActiveBindings(mask: Long) {
             main.post { emit { it.onActive(mask) } }
+        }
+
+        override fun onDirections(data: FloatArray) {
+            main.post { emit { it.onDirections(data) } }
         }
 
         override fun onRawEvents(data: IntArray) {

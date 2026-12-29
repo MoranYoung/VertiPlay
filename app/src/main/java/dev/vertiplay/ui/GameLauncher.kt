@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import dev.vertiplay.R
 import dev.vertiplay.data.JsonStore
+import dev.vertiplay.data.Settings
 import dev.vertiplay.diag.Logger
 import dev.vertiplay.service.ProfileSync
 import dev.vertiplay.service.VertiPlayService
@@ -34,6 +35,7 @@ object GameLauncher {
             try { VertiPlayService.start(ctx) } catch (e: Throwable) { Logger.e("launch", "service: ${e.message}") }
         }
         if (!ShizukuManager.isConnected) Ui.toast(ctx, R.string.launch_no_service)
+        Settings.get(ctx).lastGamePkg = pkg
         ProfileSync.pushAll(ctx)
 
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)

@@ -42,7 +42,7 @@ class DiagnosticsFragment : Fragment(), ShizukuManager.Listener, PadScreen {
         }
     }
 
-    override fun padPrimaryLabel(): Int = R.string.pad_act_selftest
+    override fun onPadHints(show: Boolean) { _b?.tvPadStart?.visibility = if (show) View.VISIBLE else View.GONE }
     override fun onPadPrimary(): Boolean { _b?.btnSelftest?.performClick(); return _b != null }
 
     override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View {

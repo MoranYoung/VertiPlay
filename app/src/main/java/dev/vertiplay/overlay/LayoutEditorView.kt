@@ -21,6 +21,7 @@ import dev.vertiplay.data.Preset
 import dev.vertiplay.mapper.BindingFactory
 import dev.vertiplay.mapper.Capture
 import dev.vertiplay.mapper.Codes
+import dev.vertiplay.mapper.LiveInput
 import dev.vertiplay.service.DisplayUtil
 import dev.vertiplay.service.ProfileSync
 import dev.vertiplay.shizuku.ShizukuManager
@@ -49,6 +50,13 @@ class LayoutEditorView(
     private val undo = ArrayDeque<String>()
     private val redo = ArrayDeque<String>()
     private var sel: Binding? = null
+    private val live = LiveInput()
+    private val preview = object : ShizukuManager.Listener {
+        override fun onRaw(data: IntArray) {
+            live.feed(data)
+            renderLive()
+        }
+    }
     private var mode = 0
     private var sub = 0
     private var downSnap: String? = null
@@ -69,8 +77,50 @@ class LayoutEditorView(
         canvas.layout = layout
         addView(canvas, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         buildToolbar()
+        ShizukuManager.addListener(preview)
         startListening()
+        keepMonitor()
         updateInfo()
+    }
+
+    /** Монитор геймпада нужен всё время, пока открыт редактор (и при выключенном 🎮) — для живой визуализации. */
+    private fun keepMonitor() {
+        ShizukuManager.async { it.setMonitor(true, true) }
+    }
+
+    /** Показывает на кнопках то, что сейчас происходит на геймпаде (касания в игру не отправляются). */
+    private fun renderLive() {
+        var mask = 0L
+        val data = ArrayList<Float>()
+        for ((i, b) in layout.items.withIndex()) {
+            if (i >= 64) break
+            var active = false
+            when (b.type) {
+                BindType.STICK, BindType.CAMERA -> {
+                    var x = live.axis(b.src)
+                    var y = live.axis(b.src2)
+                    if (b.invX) x = -x
+                    if (b.invY) y = -y
+                    if (hypot(x, y) > maxOf(b.dead, 0.08f)) {
+                        data.add(i.toFloat()); data.add(x); data.add(y)
+                        active = true
+                    }
+                }
+                BindType.DPAD -> {
+                    var bits = 0
+                    val src = intArrayOf(b.src, b.src2, b.src3, b.src4)
+                    val def = intArrayOf(Codes.HAT_UP, Codes.HAT_DOWN, Codes.HAT_LEFT, Codes.HAT_RIGHT)
+                    for (d in 0..3) if (live.isDown(if (src[d] == 0) def[d] else src[d])) bits = bits or (1 shl d)
+                    if (bits != 0) {
+                        data.add(i.toFloat()); data.add(bits.toFloat()); data.add(0f)
+                    }
+                }
+                else -> active = live.isDown(b.src)
+            }
+            if (active) mask = mask or (1L shl i)
+        }
+        canvas.setMask(mask)
+        canvas.setDirections(data.toFloatArray())
     }
 
     private fun mb(text: String, onClick: () -> Unit): MaterialButton {
@@ -248,6 +298,7 @@ class LayoutEditorView(
         val s = sel ?: return
         Toast.makeText(ctx, R.string.press_gamepad_button, Toast.LENGTH_SHORT).show()
         Capture.start { res ->
+            post { keepMonitor() }
             if (res == null) { Toast.makeText(ctx, R.string.capture_timeout, Toast.LENGTH_SHORT).show(); if (listening) startListening(); return@start }
             pushUndo(layout.snapshot())
             when (s.type) {
@@ -280,6 +331,7 @@ class LayoutEditorView(
     private fun toggleListen() {
         if (listening) {
             Capture.cancel()
+            keepMonitor()
             listening = false
             listenBtn?.alpha = 0.5f
             Toast.makeText(ctx, R.string.editor_listen_off, Toast.LENGTH_SHORT).show()
@@ -399,6 +451,8 @@ class LayoutEditorView(
     fun release() {
         removeCallbacks(saveRun)
         removeCallbacks(helpRun)
+        ShizukuManager.removeListener(preview)
         Capture.cancel()
+        ShizukuManager.async { it.setMonitor(false, false) }
     }
 }

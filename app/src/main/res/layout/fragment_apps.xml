@@ -20,6 +20,13 @@
             android:layout_weight="1"
             android:text="@string/apps_my_title" />
 
+        <TextView
+        android:id="@+id/tv_pad_start"
+        style="@style/VpPadChip"
+        android:layout_marginEnd="8dp"
+        android:text="@string/pad_btn_start"
+        android:visibility="gone" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_apps_mode"
             style="@style/Widget.Material3.Button.TonalButton"

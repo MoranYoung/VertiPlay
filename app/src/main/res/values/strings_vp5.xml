@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_pad_title">Gamepad control</string>
+    <string name="set_pad_control">Control the app with the gamepad</string>
+    <string name="set_pad_control_hint">LB/RB switch tabs, SELECT opens settings, START is the main action, D-pad and A navigate. When off, the gamepad does not move anything in VertiPlay. Mapping in games is not affected.</string>
+    <string name="hint_float_enable">A small button over the game that opens the quick panel.</string>
+    <string name="hint_float_size">Diameter of the floating button.</string>
+    <string name="hint_float_alpha">How visible the button is while you are not touching it.</string>
+    <string name="hint_panel_pos">Where the quick panel appears when opened.</string>
+    <string name="hint_panel_width">Panel width relative to the standard one.</string>
+    <string name="hint_vis_mode">How mapped buttons are drawn over the game (a preset may override this).</string>
+    <string name="hint_vis_alpha">Opacity of the on-screen button outlines.</string>
+    <string name="hint_haptics">Short vibration of the phone when a mapped button is pressed.</string>
+    <string name="hint_sound">Short beep when the active preset changes.</string>
+    <string name="hint_dnd">Silences notifications while a game is open and restores the previous mode afterwards.</string>
+    <string name="hint_awake">The screen does not turn off by timeout while the game overlay is shown.</string>
+    <string name="hint_theme">Appearance of the app: dark, light or same as the system.</string>
+    <string name="hint_backup">Save all presets to a ZIP file or restore them from it.</string>
+    <string name="gt_test_start">Gamepad test: suspend app control</string>
+    <string name="gt_test_stop">Finish test and restore control</string>
+    <string name="gt_test_off_hint">Suspends gamepad control of the app so that you can press any button without switching tabs.</string>
+    <string name="gt_test_on_hint">Test is on: buttons do not control the app. To exit, tap the button above or hold SELECT + START for 1 second.</string>
+    <string name="gt_allow_bluetooth">Allow Bluetooth access</string>
+    <string name="gt_battery_no_permission">Gamepad battery: no “Nearby devices” permission, so the Bluetooth level cannot be read.</string>
+    <string name="gt_battery_no_shizuku">Gamepad battery: Android did not report it. Connect Shizuku to also check the system power data.</string>
+    <string name="gt_battery_unknown">Gamepad battery: this gamepad does not report a level in its current connection mode (common for USB, 2.4 GHz dongles and some Bluetooth modes).</string>
+    <string name="close_game_failed">Could not close the game. Restart Shizuku and try again.</string>
+</resources>

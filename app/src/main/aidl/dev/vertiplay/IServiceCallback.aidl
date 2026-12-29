@@ -21,4 +21,6 @@ oneway interface IServiceCallback {
     void onRuleChanged(String pkg);
     // JSON-массив геймпадов, найденных в /proc/bus/input/devices (работает и когда игра не запущена)
     void onGamepadsDetected(String json);
+    // тройки [номер привязки, x, y] — направления стиков и крестовин (для оверлея)
+    void onDirections(in float[] data);
 }

@@ -61,6 +61,8 @@ class GamepadView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
         invalidate()
     }
 
+    fun isDown(name: String): Boolean = name in down
+
     fun setAxis(name: String, v: Float) {
         if (abs(v) < 0.02f) axis.remove(name) else axis[name] = v
         invalidate()

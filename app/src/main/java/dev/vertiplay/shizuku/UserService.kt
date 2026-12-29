@@ -64,6 +64,7 @@ class UserService : IPrivilegedService.Stub(), MapperEngine.Host, InputReader.Si
     private val visBuf = FloatArray(30)
     private var lastSig = -1L
     private var lastMask = -1L
+    private var lastDirs = FloatArray(0)
     private var shiftActive = false
     private var shiftFailed = false
     /** Экран выключен/заблокирован: правила не применяются, пока не вернётся интерактивность. */
@@ -110,6 +111,8 @@ class UserService : IPrivilegedService.Stub(), MapperEngine.Host, InputReader.Si
                     if (sig != lastSig) { lastSig = sig; c.onPointers(visBuf.copyOf(n)) }
                     val m = engine.activeMask
                     if (m != lastMask) { lastMask = m; c.onActiveBindings(m) }
+                    val dirs = engine.snapshotLive()
+                    if (!dirs.contentEquals(lastDirs)) { lastDirs = dirs; c.onDirections(dirs) }
                 } catch (_: Throwable) { }
             }
             h.postDelayed(this, 33)
@@ -519,7 +522,7 @@ class UserService : IPrivilegedService.Stub(), MapperEngine.Host, InputReader.Si
         h.post {
             if (on && !visualizer) {
                 visualizer = true
-                lastSig = -1L; lastMask = -1L
+                lastSig = -1L; lastMask = -1L; lastDirs = FloatArray(0)
                 h.post(visRun)
             } else if (!on) {
                 visualizer = false
@@ -610,7 +613,7 @@ class UserService : IPrivilegedService.Stub(), MapperEngine.Host, InputReader.Si
         private const val TAG = "VertiPlaySvc"
         private val ALLOWED = arrayOf(
             "wm ", "settings put ", "settings get ", "settings delete ", "appops set ", "pm grant ",
-            "am start ", "input keyevent ", "dumpsys activity ", "cmd statusbar ",
+            "am start ", "am force-stop ", "input keyevent ", "dumpsys activity ", "cmd statusbar ",
             // чтение заряда периферии (геймпад): только sysfs power_supply, только чтение
             "grep -H -s . /sys/class/power_supply/"
         )

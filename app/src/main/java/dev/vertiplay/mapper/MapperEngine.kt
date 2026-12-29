@@ -138,6 +138,7 @@ class MapperEngine(private val touch: TouchInjector, private val host: Host) {
         freeMask = ALL_PTRS
         activeMask = 0L
         ticking = false
+        clearLive()
     }
 
     private fun setPausedInternal(p: Boolean) {
@@ -154,16 +155,45 @@ class MapperEngine(private val touch: TouchInjector, private val host: Host) {
         freeMask = ALL_PTRS
         activeMask = 0L
         ticking = false
+        clearLive()
+    }
+
+    // ================= направления стиков и крестовин для визуализации =================
+
+    private val liveX = FloatArray(LIVE_MAX)
+    private val liveY = FloatArray(LIVE_MAX)
+
+    private fun live(i: Int, x: Float, y: Float) {
+        if (i < LIVE_MAX) { liveX[i] = x; liveY[i] = y }
+    }
+
+    private fun clearLive() {
+        liveX.fill(0f); liveY.fill(0f)
+    }
+
+    /** Тройки [номер привязки, x, y]: для стика — отклонение −1..1, для крестовины x — биты направлений. */
+    fun snapshotLive(): FloatArray {
+        var n = 0
+        for (i in 0 until LIVE_MAX) if (liveX[i] != 0f || liveY[i] != 0f) n++
+        val out = FloatArray(n * 3)
+        var o = 0
+        for (i in 0 until LIVE_MAX) {
+            if (o >= out.size) break
+            if (liveX[i] != 0f || liveY[i] != 0f) {
+                out[o++] = i.toFloat(); out[o++] = liveX[i]; out[o++] = liveY[i]
+            }
+        }
+        return out
     }
 
     // ================= диапазоны осей =================
 
-    fun setAxisRange(c: Int, min: Int, max: Int) {
+    fun setAxisRange(c: Int, min: Int, max: Int, unit: Boolean = min >= 0 && c != Codes.ABS_HAT0X && c != Codes.ABS_HAT0Y) {
         if (c !in 0 until Codes.MAX_ABS || max <= min) return
         axMin[c] = min; axMax[c] = max
         axMid[c] = (min + max) / 2f
         axHalf[c] = (max - min) / 2f
-        axIsUnit[c] = min >= 0 && c != Codes.ABS_HAT0X && c != Codes.ABS_HAT0Y
+        axIsUnit[c] = unit
     }
 
     fun axisIsUnit(c: Int): Boolean = c in 0 until Codes.MAX_ABS && axIsUnit[c]
@@ -258,6 +288,7 @@ class MapperEngine(private val touch: TouchInjector, private val host: Host) {
             if (dptr[k] >= 0) { touch.up(dptr[k]); free(dptr[k]); dptr[k] = -1 }
         }
         st[i] = 0; toggled[i] = false; mPhase[i] = 0; mStep[i] = 0
+        live(i, 0f, 0f)
     }
 
     private fun shape(m: Float, curve: Int): Float = when (curve) {
@@ -396,6 +427,7 @@ class MapperEngine(private val touch: TouchInjector, private val host: Host) {
         if (L.invY[i]) ay = -ay
         val mag = sqrt(ax * ax + ay * ay)
         val dz = L.dead[i]
+        if (mag > dz) live(i, ax, ay) else live(i, 0f, 0f)
         if (mag > dz) {
             var m = (mag - dz) / (1f - dz)
             if (m > 1f) m = 1f
@@ -427,6 +459,7 @@ class MapperEngine(private val touch: TouchInjector, private val host: Host) {
         if (L.invY[i]) ay = -ay
         val mag = sqrt(ax * ax + ay * ay)
         val dz = L.dead[i]
+        if (mag > dz) live(i, ax, ay) else live(i, 0f, 0f)
         if (mag > dz) {
             var m = (mag - dz) / (1f - dz)
             if (m > 1f) m = 1f
@@ -499,6 +532,7 @@ class MapperEngine(private val touch: TouchInjector, private val host: Host) {
             }
         }
         st[i] = nb
+        live(i, nb.toFloat(), 0f)
         if (nb != 0) maskAcc = maskAcc or bit(i)
     }
 
@@ -518,6 +552,7 @@ class MapperEngine(private val touch: TouchInjector, private val host: Host) {
             }
         }
         val k = i * 4
+        live(i, nb.toFloat(), 0f)
         if (nb != 0) {
             if (dptr[k] < 0) {
                 val id = alloc()
@@ -626,3 +661,4 @@ class MapperEngine(private val touch: TouchInjector, private val host: Host) {
 
 /** Указатели 0..6 — маппер геймпада; 7–8 — мост настоящих касаний; 9 — пробное нажатие. */
 private const val ALL_PTRS = 0x7F
+private const val LIVE_MAX = 64

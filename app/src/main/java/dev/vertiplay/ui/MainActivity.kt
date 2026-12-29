@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import android.hardware.input.InputManager
 import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import dev.vertiplay.R
@@ -92,6 +93,8 @@ class MainActivity : PadActivity(), InputManager.InputDeviceListener {
     // ---------------- управление геймпадом ----------------
 
     private val currentScreen: PadScreen? get() = supportFragmentManager.findFragmentById(R.id.container) as? PadScreen
+    private val padTest: GamepadTestFragment?
+        get() = supportFragmentManager.findFragmentById(R.id.container) as? GamepadTestFragment
 
     /** L1/R1 — вкладки, SELECT — настройки, START — главное действие вкладки, B — на главную. */
     override fun padKeys(): Set<Int> = setOf(
@@ -99,8 +102,11 @@ class MainActivity : PadActivity(), InputManager.InputDeviceListener {
         KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_B
     )
 
-    /** На вкладке «Геймпад» нажатия всё равно должны попадать в диагностику. */
-    override fun padPassThrough(): Boolean = b.bottomNav.selectedItemId == R.id.nav_gamepad
+    /** Пока идёт тест геймпада, кнопки не переключают вкладки и не нажимают элементы. */
+    override fun padCaptured(): Boolean = padTest?.testMode == true
+
+    override fun onPadKeyEvent(ev: KeyEvent) { padTest?.handleKey(ev) }
+    override fun onPadMotionEvent(ev: MotionEvent) { padTest?.handleMotion(ev) }
 
     override fun onPadKey(keyCode: Int): Boolean {
         when (keyCode) {
@@ -119,29 +125,13 @@ class MainActivity : PadActivity(), InputManager.InputDeviceListener {
         b.bottomNav.selectedItemId = tabs[(i + dir + tabs.size) % tabs.size]
     }
 
-    /** Названия вкладок для подсказок LB / RB. */
-    private fun tabTitle(id: Int): String = getString(
-        when (id) {
-            R.id.nav_apps -> R.string.nav_apps
-            R.id.nav_gamepad -> R.string.nav_gamepad
-            R.id.nav_diag -> R.string.nav_diag
-            else -> R.string.nav_dashboard
-        }
-    )
-
-    /** Показываем подсказки (какая кнопка геймпада что делает), только пока геймпад подключён. */
+    /** Подсказки кнопок геймпада: только когда геймпад подключён и управление им включено. */
     fun updatePadHints() {
         if (!::b.isInitialized) return
-        val on = PadInfo.connected()
-        b.padHintBar.isVisible = on
-        val i = tabs.indexOf(b.bottomNav.selectedItemId).coerceAtLeast(0)
-        b.padHintPrevName.text = getString(R.string.pad_hint_prev_fmt, tabTitle(tabs[(i - 1 + tabs.size) % tabs.size]))
-        b.padHintNextName.text = getString(R.string.pad_hint_next_fmt, tabTitle(tabs[(i + 1) % tabs.size]))
-        val label = currentScreen?.padPrimaryLabel() ?: 0
-        b.padHintPrimaryChip.isVisible = label != 0
-        b.padHintPrimary.isVisible = label != 0
-        if (label != 0) b.padHintPrimary.setText(label)
-        currentScreen?.onPadConnection(on)
+        val on = PadInfo.connected() && Settings.get(this).padControl
+        b.padHintPrev.isVisible = on
+        b.padHintNext.isVisible = on
+        currentScreen?.onPadHints(on)
     }
 
     override fun onPadSeen() { b.root.post { updatePadHints() } }

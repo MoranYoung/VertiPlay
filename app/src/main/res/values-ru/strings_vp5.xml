@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_pad_title">Управление геймпадом</string>
+    <string name="set_pad_control">Управлять приложением с геймпада</string>
+    <string name="set_pad_control_hint">LB/RB — вкладки, SELECT — настройки, START — главное действие, крестовина и A — навигация. Если выключить, геймпад ничего не нажимает в VertiPlay. На маппинг в играх это не влияет.</string>
+    <string name="hint_float_enable">Маленькая кнопка поверх игры, открывающая быструю панель.</string>
+    <string name="hint_float_size">Диаметр плавающей кнопки.</string>
+    <string name="hint_float_alpha">Насколько заметна кнопка, пока вы её не трогаете.</string>
+    <string name="hint_panel_pos">Где появляется быстрая панель при открытии.</string>
+    <string name="hint_panel_width">Ширина панели относительно стандартной.</string>
+    <string name="hint_vis_mode">Как назначенные кнопки рисуются поверх игры (пресет может задать своё).</string>
+    <string name="hint_vis_alpha">Непрозрачность контуров экранных кнопок.</string>
+    <string name="hint_haptics">Короткая вибрация телефона при нажатии назначенной кнопки.</string>
+    <string name="hint_sound">Короткий сигнал при смене активного пресета.</string>
+    <string name="hint_dnd">Отключает уведомления, пока открыта игра, и затем возвращает прежний режим.</string>
+    <string name="hint_awake">Экран не гаснет по таймауту, пока показан оверлей игры.</string>
+    <string name="hint_theme">Оформление приложения: тёмное, светлое или как в системе.</string>
+    <string name="hint_backup">Сохранить все пресеты в ZIP-файл или восстановить их из него.</string>
+    <string name="gt_test_start">Тест геймпада: прервать управление</string>
+    <string name="gt_test_stop">Завершить тест и вернуть управление</string>
+    <string name="gt_test_off_hint">Приостанавливает управление приложением, чтобы можно было нажимать любые кнопки без переключения вкладок.</string>
+    <string name="gt_test_on_hint">Идёт тест: кнопки не управляют приложением. Для выхода нажмите кнопку выше или удерживайте SELECT + START 1 секунду.</string>
+    <string name="gt_allow_bluetooth">Разрешить доступ к Bluetooth</string>
+    <string name="gt_battery_no_permission">Заряд геймпада: нет разрешения «Устройства поблизости», поэтому уровень по Bluetooth прочитать нельзя.</string>
+    <string name="gt_battery_no_shizuku">Заряд геймпада: Android не передал уровень. Подключите Shizuku, чтобы проверить ещё и системные данные питания.</string>
+    <string name="gt_battery_unknown">Заряд геймпада: в текущем режиме подключения геймпад не сообщает уровень (часто для USB, донгла 2,4 ГГц и некоторых режимов Bluetooth).</string>
+    <string name="close_game_failed">Не удалось закрыть игру. Перезапустите Shizuku и попробуйте ещё раз.</string>
+</resources>

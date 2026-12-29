@@ -289,6 +289,10 @@ class OverlayController(private val ctx: Context) {
         } catch (_: Throwable) { }
     }
 
+    fun onDirections(data: FloatArray) {
+        buttons?.setDirections(data)
+    }
+
     fun onPointers(data: FloatArray) {
         viz?.setPointers(data)
     }

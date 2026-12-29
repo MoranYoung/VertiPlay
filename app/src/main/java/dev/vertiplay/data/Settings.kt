@@ -43,6 +43,8 @@ class Settings private constructor(ctx: Context) {
     var strokeColor: Int get() = i("stroke_color", 0xFF4FC3F7.toInt()); set(v) = pi("stroke_color", v)
     var fillColor: Int get() = i("fill_color", 0xFF4FC3F7.toInt()); set(v) = pi("fill_color", v)
     var edgeInsetDp: Int get() = i("edge_inset", 24); set(v) = pi("edge_inset", v)
+    /** Управление интерфейсом приложения кнопками геймпада (вкладки, меню, подсказки). */
+    var padControl: Boolean get() = b("pad_control", true); set(v) = pb("pad_control", v)
     var haptics: Boolean get() = b("haptics", false); set(v) = pb("haptics", v)
     var sound: Boolean get() = b("sound", false); set(v) = pb("sound", v)
     var dnd: Boolean get() = b("dnd", false); set(v) = pb("dnd", v)

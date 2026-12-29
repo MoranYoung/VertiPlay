@@ -40,8 +40,7 @@ class DashboardFragment : Fragment(), ShizukuManager.Listener, PadScreen {
     }
 
     // ---- геймпад: START — подключить Shizuku (если не подключён) или открыть мастер ----
-    override fun padPrimaryLabel(): Int =
-        if (_b?.btnShizukuAction?.isVisible == true) R.string.pad_act_shizuku else R.string.pad_act_wizard
+    private var padHints = false
 
     override fun onPadPrimary(): Boolean {
         val bb = _b ?: return false
@@ -49,8 +48,16 @@ class DashboardFragment : Fragment(), ShizukuManager.Listener, PadScreen {
         return true
     }
 
-    override fun onPadConnection(connected: Boolean) {
-        _b?.tvPadSelect?.isVisible = connected
+    override fun onPadHints(show: Boolean) {
+        padHints = show
+        showPadHints()
+    }
+
+    private fun showPadHints() {
+        val bb = _b ?: return
+        bb.tvPadSelect.isVisible = padHints
+        bb.tvPadStartShizuku.isVisible = padHints && bb.btnShizukuAction.isVisible
+        bb.tvPadStartWizard.isVisible = padHints && !bb.btnShizukuAction.isVisible
     }
 
     private fun doReset() {
@@ -107,10 +114,10 @@ class DashboardFragment : Fragment(), ShizukuManager.Listener, PadScreen {
             getString(R.string.svc_state_via, svc, getString(if (ShizukuManager.shizukuUid == 0) R.string.via_root else R.string.via_adb))
         } else svc
         bb.tvGamepad.text = gamepadLine()
-        bb.tvPadSelect.isVisible = PadInfo.connected()
         // запасной источник заряда (sysfs через Shizuku) обновляется асинхронно и перерисовывает строку сам
-        PadInfo.refresh { if (_b != null) update() }
+        PadInfo.refresh(requireContext()) { if (_b != null && isAdded) update() }
         (activity as? MainActivity)?.updatePadHints()
+        showPadHints()
         bb.tvForeground.text = getString(R.string.foreground_fmt, ShizukuManager.fgPkg.ifEmpty { "—" })
         bb.tvSafeBanner.isVisible = st.safeMode
         bb.boxResize.isVisible = st.resizeActive

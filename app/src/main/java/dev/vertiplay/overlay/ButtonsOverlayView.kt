@@ -13,6 +13,7 @@ import dev.vertiplay.data.Layout
 import dev.vertiplay.data.Vis
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -36,6 +37,7 @@ class ButtonsOverlayView(ctx: Context) : View(ctx) {
     var selectedId = -1
 
     private var mask = 0L
+    private var dirs = FloatArray(0)
     private var zonesUntil = 0L
     private val dens = ctx.resources.displayMetrics.density
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -52,7 +54,26 @@ class ButtonsOverlayView(ctx: Context) : View(ctx) {
     fun setMask(m: Long) {
         if (m == mask) return
         mask = m
-        if (visMode == Vis.FLASH || visMode == Vis.FILLED || layout?.items?.any { it.vis == Vis.FLASH || it.vis == Vis.FILLED } == true) invalidate()
+        invalidate()
+    }
+
+    /** Тройки [номер привязки, x, y]: для стика — отклонение −1..1, для крестовины x — биты ↑1 ↓2 ←4 →8. */
+    fun setDirections(data: FloatArray) {
+        if (data.contentEquals(dirs)) return
+        dirs = data
+        invalidate()
+    }
+
+    private fun dirX(i: Int): Float {
+        var o = 0
+        while (o + 2 < dirs.size) { if (dirs[o].toInt() == i) return dirs[o + 1]; o += 3 }
+        return 0f
+    }
+
+    private fun dirY(i: Int): Float {
+        var o = 0
+        while (o + 2 < dirs.size) { if (dirs[o].toInt() == i) return dirs[o + 2]; o += 3 }
+        return 0f
     }
 
     /** Показать все зоны на заданное время. */
@@ -93,11 +114,25 @@ class ButtonsOverlayView(ctx: Context) : View(ctx) {
             stroke.color = withAlpha(base, if (b.id == selectedId && editMode) 255 else a)
             fill.color = withAlpha(fc, if (pressed) a else a * 40 / 100)
             stroke.pathEffect = null
-            drawBinding(c, b, w, h, s, filled)
+            drawBinding(c, i, b, w, h, s, filled, mode, a)
         }
     }
 
-    private fun drawBinding(c: Canvas, b: Binding, w: Float, h: Float, s: Float, filled: Boolean) {
+    /** Положение «шляпки» стика внутри зоны: повторяет направление геймпада в реальном времени. */
+    private fun drawKnob(c: Canvas, i: Int, x: Float, y: Float, r: Float, a: Int) {
+        var dx = dirX(i)
+        var dy = dirY(i)
+        if (dx == 0f && dy == 0f) return
+        val mag = hypot(dx, dy)
+        if (mag > 1f) { dx /= mag; dy /= mag }
+        val kx = x + dx * r
+        val ky = y + dy * r
+        c.drawLine(x, y, kx, ky, stroke)
+        fill.color = withAlpha(stroke.color, a)
+        c.drawCircle(kx, ky, (r * 0.28f).coerceAtLeast(7f * dens), fill)
+    }
+
+    private fun drawBinding(c: Canvas, index: Int, b: Binding, w: Float, h: Float, s: Float, filled: Boolean, mode: Int, a: Int) {
         val x = b.x * w
         val y = b.y * h
         val r = b.r * s
@@ -105,10 +140,15 @@ class ButtonsOverlayView(ctx: Context) : View(ctx) {
             BindType.DPAD -> {
                 val names = arrayOf("↑", "↓", "←", "→")
                 val rr = 0.04f * s
+                val bits = dirX(index).toInt()
+                val color = fill.color
                 for (d in 0..3) {
                     val px = b.dpad[d * 2] * w
                     val py = b.dpad[d * 2 + 1] * h
-                    if (filled) c.drawCircle(px, py, rr, fill)
+                    // подсвечивается только нажатое направление, а не вся крестовина
+                    val on = (bits shr d) and 1 == 1
+                    fill.color = if (on) withAlpha(color, a) else withAlpha(color, a * 40 / 100)
+                    if (on || mode == Vis.FILLED) c.drawCircle(px, py, rr, fill)
                     c.drawCircle(px, py, rr, stroke)
                     drawLabel(c, names[d], px, py)
                 }
@@ -132,6 +172,7 @@ class ButtonsOverlayView(ctx: Context) : View(ctx) {
                 if (filled) c.drawCircle(x, y, r, fill)
                 c.drawCircle(x, y, r, stroke)
                 c.drawCircle(x, y, r * 0.35f, stroke)
+                drawKnob(c, index, x, y, r, a)
                 drawLabel(c, b.label, x, y - r - 6f * dens)
             }
             BindType.CAMERA -> {
@@ -139,6 +180,7 @@ class ButtonsOverlayView(ctx: Context) : View(ctx) {
                 if (filled) c.drawCircle(x, y, r, fill)
                 c.drawCircle(x, y, r, stroke)
                 stroke.pathEffect = null
+                drawKnob(c, index, x, y, r, a)
                 drawLabel(c, b.label, x, y)
             }
             else -> {

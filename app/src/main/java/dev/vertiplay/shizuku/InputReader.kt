@@ -9,6 +9,7 @@ import android.system.OsConstants
 import android.system.StructPollfd
 import android.util.Log
 import dev.vertiplay.diag.LatencyStats
+import dev.vertiplay.mapper.Codes
 import dev.vertiplay.mapper.MapperEngine
 import java.io.File
 import java.io.FileDescriptor
@@ -76,6 +77,8 @@ class InputReader(
     private val buf = ByteArray(24 * 64)
     private val rawBuf = IntArray(4 * 128)
     private var rawN = 0
+    /** Ось устройства -> ось единой раскладки, см. [AxisLayout]. */
+    private var axisMap = IntArray(Codes.MAX_ABS) { it }
     private val polls = arrayOf(StructPollfd(), StructPollfd())
     private var observer: FileObserver? = null
     /** Сессия перезапущена только ради смены режима захвата: не показывать «отключён/подключён». */
@@ -293,10 +296,16 @@ class InputReader(
         }
     }
 
-    private fun handle(type: Int, code: Int, value: Int, t0: Long) {
+    private fun handle(type: Int, rawCode: Int, value: Int, t0: Long) {
+        var code = rawCode
+        if (type == EV_ABS) {
+            // приводим оси устройства к единой раскладке (правый стик RX/RY, триггеры Z/RZ)
+            if (code in 0 until Codes.MAX_ABS) code = axisMap[code]
+            if (code < 0) return
+            engine.onAbs(code, value)
+        }
         when (type) {
             EV_KEY -> if (value != 2) engine.onKey(code, value != 0)
-            EV_ABS -> engine.onAbs(code, value)
             EV_SYN -> {
                 if (code == SYN_REPORT) {
                     if (!suppress) engine.process(SystemClock.uptimeMillis())
@@ -325,12 +334,19 @@ class InputReader(
 
     /** Диапазоны осей: «getevent -lp» (EVIOCGABS без NDK недоступен). */
     private fun loadRanges(path: String) {
+        axisMap = IntArray(Codes.MAX_ABS) { it }
         try {
             val r = Shell.run("getevent -lp $path", 3000)
             val re = Regex("(ABS_\\w+)\\s*:\\s*value\\s+(-?\\d+),\\s*min\\s+(-?\\d+),\\s*max\\s+(-?\\d+)")
+            val axes = HashMap<Int, AxisLayout.Range>()
             for (m in re.findAll(r.out)) {
                 val c = absCode(m.groupValues[1])
-                if (c >= 0) engine.setAxisRange(c, m.groupValues[3].toInt(), m.groupValues[4].toInt())
+                if (c >= 0) axes[c] = AxisLayout.Range(m.groupValues[3].toInt(), m.groupValues[4].toInt(), m.groupValues[2].toInt())
+            }
+            axisMap = AxisLayout.remap(axes)
+            for ((c, range) in axes) {
+                val to = axisMap[c]
+                if (to >= 0) engine.setAxisRange(to, range.min, range.max, AxisLayout.isUnit(to, range.min))
             }
         } catch (_: Throwable) {
             Hidden.note("getevent -lp")
